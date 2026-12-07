@@ -116,8 +116,10 @@ function render(html) {
   window.scrollTo(0, 0);
 }
 
+// Même adresse : le navigateur ne signale aucun changement, on relance donc la page nous-mêmes.
 function go(hash) {
-  location.hash = hash;
+  if (location.hash === hash) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  else location.hash = hash;
 }
 
 function toast(message) {
@@ -1904,6 +1906,16 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
+// Un lien vers la page où l'on est déjà (ex. « Continuer l'étape » à la fin d'une séance d'étape)
+// ne déclenche rien dans le navigateur : on relance la page pour qu'il se passe bien quelque chose.
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="#/"]');
+  if (!a || e.defaultPrevented || a.target || e.metaKey || e.ctrlKey) return;
+  if (a.getAttribute('href') === location.hash) {
+    e.preventDefault();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+});
 route();
 
 // Mises à jour : on vérifie à chaque retour dans l'app (une app installée sur l'écran d'accueil
