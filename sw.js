@@ -1,6 +1,6 @@
 // Service worker : permet d'utiliser l'application hors ligne.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'lingua-v22';
+const VERSION = 'lingua-v23';
 const FILES = [
   './',
   'index.html',
