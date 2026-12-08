@@ -170,7 +170,9 @@ On peut aussi créer ses propres paquets depuis l’application (import CSV).
 ```
 index.html            page unique
 css/style.css         styles (thème sombre, verre, lueurs)
-js/app.js             interface, séances, statistiques
+js/app.js             point d’entrée : routeur et mises à jour
+js/ui/                outils d’affichage partagés (core.js) et voix (speech.js)
+js/views/             une page par fichier (accueil, séance, dialogue, réglages…)
 js/exercises.js       choix et construction des exercices
 js/path.js            découpage du parcours en unités et étapes
 js/placement.js       test de niveau (point de départ)
