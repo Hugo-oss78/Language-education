@@ -36,3 +36,9 @@ test('voix : une voix améliorée d’un autre pays passe devant une voix compac
   const ranked = rankVoices(IOS.filter((v) => !v.name.startsWith('Serena')), 'en-GB');
   assert.equal(ranked[0].name, 'Samantha (Enhanced)');
 });
+
+test('voix : une voix sans identifiant peut quand même être choisie (par son nom)', async () => {
+  const { voiceId } = await import('../js/voices.js');
+  assert.equal(voiceId({ name: 'Samantha', voiceURI: '' }), 'Samantha');
+  assert.equal(voiceId({ name: 'Daniel', voiceURI: 'com.apple.voice.compact.en-GB.Daniel' }), 'com.apple.voice.compact.en-GB.Daniel');
+});
