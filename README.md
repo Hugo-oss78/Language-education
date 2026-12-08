@@ -106,6 +106,8 @@ La séance du jour mélange révisions et nouveaux mots. Chaque mot suit une **d
 
 Les **phrases** se remettent dans l’ordre, s’écrivent et se **répètent à voix haute** (« À toi de le dire »).
 
+**Mots qui coincent** (page d’une langue, dès qu’il y en a) : une séance ciblée sur les mots déjà vus mais oubliés plusieurs fois ou jugés difficiles par FSRS (15 au plus, les plus coriaces d’abord).
+
 **Lire & écouter** (page d’une langue) : une partie dédiée qui regroupe les **histoires graduées** (A1 à B2 ; anglais, espagnol, indonésien) et les **dialogues**. Dans une histoire, toucher une phrase la fait lire, la traduction s’affiche à la demande, les mots utiles s’ajoutent à « Mes mots » d’un appui, et trois questions vérifient la compréhension.
 
 **Production de phrases entières** (mots bien connus, alphabet latin) : *Reconstruis la phrase* (chaque mot réduit à son initiale), *Traduis la phrase* (depuis le français) et *Dictée* (écouter puis écrire). La correction tolère fautes de frappe et ponctuation ; une phrase ratée compte « Difficile » pour le mot, qui revient avec le mot seul à écrire. La **Séance écriture** (page d’une langue) ne propose que ces exercices, sur les mots déjà appris.

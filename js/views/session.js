@@ -6,7 +6,9 @@ import {
 import { icon } from '../icons.js';
 import { stepAfter } from '../path.js';
 import { orderFresh } from '../placement.js';
-import { GRADES, isDue, isNew, previewIntervals, review } from '../srs.js';
+import {
+  GRADES, isDue, isNew, isStuck, previewIntervals, review, struggleScore,
+} from '../srs.js';
 import { logReview, save, store, streak } from '../storage.js';
 import { alternatives, closestAnswer, diffChars, gradeSentence, gradeTyped, normalize } from '../text.js';
 import {
@@ -26,8 +28,17 @@ function buildWriteQueue(cards, opts) {
   return shuffle(list).map((card) => ({ card, kind: pickExercise(stateOf(card), card, opts) }));
 }
 
+// Séance « Mots qui coincent » : les mots les plus souvent oubliés ou les plus difficiles.
+function buildStuckQueue(cards, opts) {
+  const stuck = cards.filter((c) => isStuck(stateOf(c)))
+    .sort((a, b) => struggleScore(stateOf(b)) - struggleScore(stateOf(a)))
+    .slice(0, 15);
+  return shuffle(stuck).map((card) => ({ card, kind: pickExercise(stateOf(card), card, { ...opts, mode: 'auto' }) }));
+}
+
 function buildQueue(cards, code, deckOnly, opts, learn = false) {
   if (opts.mode === 'write') return buildWriteQueue(cards, opts);
+  if (opts.mode === 'stuck') return buildStuckQueue(cards, opts);
   const now = Date.now();
   // Révisions dues, mélangées : alterner les thèmes aide à mieux retenir.
   const due = shuffle(cards.filter((c) => isDue(stateOf(c), now)));
@@ -88,12 +99,26 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
   const wasDone = pathStep ? path.statusOf(pathStep).done : false;
   const back = `#/lang/${code}`;
   const writing = !quiz && opts.mode === 'write';
-  const title = quiz ? (scope.length > 1 && deckId !== 'all' ? 'Quiz de l’unité' : 'Quiz éclair') : writing ? 'Séance écriture' : deckId === 'all' ? 'Séance du jour' : scope[0].title;
+  const stuckMode = !quiz && opts.mode === 'stuck';
+  const title = quiz ? (scope.length > 1 && deckId !== 'all' ? 'Quiz de l’unité' : 'Quiz éclair') : writing ? 'Séance écriture' : stuckMode ? 'Mots qui coincent' : deckId === 'all' ? 'Séance du jour' : scope[0].title;
   const total = new Set(queue.map((q) => q.card.id)).size;
   const tally = { right: 0, wrong: 0, fresh: 0 };
   const finished = new Set();
   let keys = {};
 
+  if (!total && stuckMode) {
+    setTheme(lang.hue);
+    return render(`
+      ${banner(interleave([code], [{ icon: 'trophy', hue: '#9cc98a' }, { icon: 'star', hue: '#9cc98a' }]))}
+      <section class="empty">
+        <h1>Aucun mot ne coince</h1>
+        <p class="muted">Les mots que tu oublies souvent ou que tu trouves difficiles apparaîtront ici, pour un entraînement ciblé.</p>
+        <div class="btn-row center">
+          <a class="btn primary" href="#/session/${code}/all">${icon('bolt')} Séance du jour</a>
+          <a class="btn" href="${back}">Retour</a>
+        </div>
+      </section>`);
+  }
   if (!total && writing) {
     setTheme(lang.hue);
     return render(`
@@ -154,7 +179,7 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
           <span class="counter">${finished.size}/${total}</span>
         </header>
         ${banner(interleave([code], [{ icon: d.icon, hue: d.hue }]), { compact: true })}
-        <p class="kind-chip">${icon(kindIcon)} <span>${label}</span><span class="sep">·</span><span class="muted">${esc(quiz ? title : d.title)}</span></p>
+        <p class="kind-chip">${icon(kindIcon)} <span>${label}</span><span class="sep">·</span><span class="muted">${esc(quiz || stuckMode ? title : d.title)}</span></p>
         <article class="exercise glass" style="--rim:${d.hue}" aria-live="polite">${body}</article>
         <div id="controls" class="controls"></div>
       </div>`);

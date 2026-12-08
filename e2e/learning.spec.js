@@ -250,3 +250,29 @@ test('profils adultes : chacun sa progression sur le même appareil', async ({ p
   expect(left).toEqual(['lingua.v1']);
   expect(errors).toEqual([]);
 });
+
+test('mots qui coincent : séance ciblée sur les mots souvent oubliés', async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedStorage(page, 'lingua.v1', { settings: { newPerDay: 5 } });
+  await page.goto('#/session/es/all?mode=stuck');
+  await expect(page.locator('h1')).toContainText('Aucun mot ne coince');
+  await page.goto('#/session/es/saludos?learn=1');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  // Trois mots deviennent « coriaces » (oubliés 3 fois), à revoir plus tard seulement.
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('lingua.v1'));
+    Object.keys(data.progress).slice(0, 3).forEach((id) => {
+      Object.assign(data.progress[id], { lapses: 3, difficulty: 8.5, due: Date.now() + 5 * 864e5 });
+    });
+    localStorage.setItem('lingua.v1', JSON.stringify(data));
+  });
+  await page.goto('#/lang/es');
+  // Au moins ces 3 mots (d'autres ont pu être ratés pendant la séance ci-dessus).
+  const n = Number(await page.locator('#stuck-link .badge').textContent());
+  expect(n).toBeGreaterThanOrEqual(3);
+  await page.locator('#stuck-link').click();
+  await expect(page.locator('.kind-chip')).toContainText('Mots qui coincent');
+  await expect(page.locator('.session-head')).toContainText(`/${Math.min(n, 15)}`);
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  expect(errors).toEqual([]);
+});

@@ -2,7 +2,7 @@ import { getLanguage } from '../../data/languages.js';
 import { flag, icon } from '../icons.js';
 import { LEVEL_NAMES, LEVELS, nextStep, pathProgress } from '../path.js';
 import { unitsFrom } from '../placement.js';
-import { isNew } from '../srs.js';
+import { isNew, isStuck } from '../srs.js';
 import { save, store } from '../storage.js';
 import { parseCsv, rowsToCards } from '../text.js';
 import { loadStories } from './read.js';
@@ -21,6 +21,7 @@ async function viewLanguage(code) {
   setTheme(lang.hue);
   const { decks, dialogues } = await loadLanguage(code);
   const stories = await loadStories(code);
+  const stuckCount = decks.flatMap((d) => d.cards).filter((c) => isStuck(stateOf(c))).length;
   const all = counts(decks.flatMap((d) => d.cards));
   // Mots choisis (ajoutés ou mis en avant) : en plus du quota quotidien.
   const chosen = decks.flatMap((d) => d.cards).filter((c) => (c.deckId === OWN_DECK || store.boosted[c.id]) && isNew(stateOf(c))).length;
@@ -99,6 +100,7 @@ async function viewLanguage(code) {
       <a class="chip-btn glass" href="#/quiz/${code}/all">${icon('target')} Quiz éclair</a>
       <a class="chip-btn glass" href="#/session/${code}/all?mode=flash">${icon('cards')} Cartes seules</a>
       <a class="chip-btn glass" href="#/session/${code}/all?mode=write">${icon('pen')} Séance écriture</a>
+      ${stuckCount ? `<a class="chip-btn glass" href="#/session/${code}/all?mode=stuck" id="stuck-link">${icon('target')} Mots qui coincent <span class="badge due">${stuckCount}</span></a>` : ''}
     </div>
     ${code === 'en' ? `
       <a class="add-word glass" href="#/toeic" style="--rim:#7fb6d9">
