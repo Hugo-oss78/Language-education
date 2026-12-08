@@ -10,6 +10,7 @@ import { viewLanguage } from './views/language.js';
 import { viewMethod } from './views/method.js';
 import { viewPath } from './views/path.js';
 import { viewPlacement } from './views/placement.js';
+import { viewRead, viewStory } from './views/read.js';
 import { viewSession } from './views/session.js';
 import { viewSettings } from './views/settings.js';
 import { viewStats } from './views/stats.js';
@@ -38,6 +39,8 @@ async function route() {
     else if (view === 'quiz') await viewSession(a, b || 'all', { quiz: true });
     else if (view === 'browse') await viewBrowse(a, b);
     else if (view === 'dialogue') await viewDialogue(a, b);
+    else if (view === 'read') await viewRead(a);
+    else if (view === 'story') await viewStory(a, b);
     else if (view === 'stats') await viewStats();
     else if (view === 'method') viewMethod();
     else if (view === 'settings') viewSettings();
@@ -64,7 +67,7 @@ route();
 // Mises à jour : on vérifie à chaque retour dans l'app (une app installée sur l'écran d'accueil
 // ne se recharge presque jamais). Une nouvelle version s'applique tout de suite sur un écran calme,
 // sinon au prochain passage sur un tel écran : jamais au milieu d'une séance, d'un test ou du Mode Enfant.
-const CALM_VIEWS = ['', 'lang', 'path', 'browse', 'stats', 'method', 'settings'];
+const CALM_VIEWS = ['', 'lang', 'path', 'browse', 'stats', 'method', 'settings', 'read'];
 let updateReady = false;
 
 function calmView() {

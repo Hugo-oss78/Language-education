@@ -106,6 +106,8 @@ La séance du jour mélange révisions et nouveaux mots. Chaque mot suit une **d
 
 Les **phrases** se remettent dans l’ordre, s’écrivent et se **répètent à voix haute** (« À toi de le dire »).
 
+**Lire & écouter** (page d’une langue) : une partie dédiée qui regroupe les **histoires graduées** (A1 à B2 ; anglais, espagnol, indonésien) et les **dialogues**. Dans une histoire, toucher une phrase la fait lire, la traduction s’affiche à la demande, les mots utiles s’ajoutent à « Mes mots » d’un appui, et trois questions vérifient la compréhension.
+
 **Production de phrases entières** (mots bien connus, alphabet latin) : *Reconstruis la phrase* (chaque mot réduit à son initiale), *Traduis la phrase* (depuis le français) et *Dictée* (écouter puis écrire). La correction tolère fautes de frappe et ponctuation ; une phrase ratée compte « Difficile » pour le mot, qui revient avec le mot seul à écrire. La **Séance écriture** (page d’une langue) ne propose que ces exercices, sur les mots déjà appris.
 Les **lettres** (népalais, arabe) : reconnaître la lettre, la retrouver, écrire son son.
 La **reconnaissance vocale** est facultative et désactivée par défaut : selon le navigateur,
@@ -186,7 +188,7 @@ js/storage.js         sauvegarde locale
 js/kids/              Mode Enfant (moteur, stockage, écrans)
 js/toeic/             TOEIC blanc (score estimé, écrans)
 js/icons.js           icônes et drapeaux (SVG)
-data/                 langues et paquets (data/kids : mots du Mode Enfant)
+data/                 langues et paquets (data/kids : Mode Enfant, data/stories.js : histoires)
 css/kids.css          styles du Mode Enfant
 docs/                 documentation (Mode Enfant)
 fonts/                Fraunces + IBM Plex Sans (licence SIL OFL)

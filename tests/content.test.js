@@ -72,3 +72,25 @@ test('les phrases à trous couvrent une bonne partie des cartes à exemple', asy
     assert.ok(cloze.length / withEx.length > 0.6, `${code} : ${cloze.length}/${withEx.length} phrases à trous`);
   }
 });
+
+test('histoires : textes, traductions, lexique et questions bien formés', async () => {
+  const { default: stories } = await import('../data/stories.js');
+  const { LEVELS } = await import('../js/path.js');
+  for (const [code, list] of Object.entries(stories)) {
+    const ids = new Set();
+    for (const s of list) {
+      assert.ok(!ids.has(s.id), `${code}:${s.id} en double`);
+      ids.add(s.id);
+      assert.ok(LEVELS.includes(s.level), `${code}:${s.id} niveau`);
+      assert.ok(s.title && s.summary && ICON_NAMES.includes(s.icon) && s.hue, `${code}:${s.id} métadonnées`);
+      const lines = s.paragraphs.flat();
+      assert.ok(lines.length >= 5, `${code}:${s.id} trop court`);
+      for (const l of lines) assert.ok(l.t?.trim() && l.fr?.trim(), `${code}:${s.id} phrase sans texte ou traduction`);
+      assert.ok(s.glossary.length >= 3 && s.glossary.every((g) => g.term && g.fr), `${code}:${s.id} lexique`);
+      for (const q of s.questions) {
+        assert.ok(q.options.length >= 3 && q.answer >= 0 && q.answer < q.options.length, `${code}:${s.id} question « ${q.q} »`);
+        assert.equal(new Set(q.options).size, q.options.length, `${code}:${s.id} options en double`);
+      }
+    }
+  }
+});

@@ -176,3 +176,39 @@ test('séance écriture : phrases à traduire, reconstruire ou écrire sous la d
   expect([...labels].some((l) => ['Traduis la phrase', 'Reconstruis la phrase', 'Dictée'].includes(l))).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('lire & écouter : une histoire, sa traduction, un mot ajouté et les questions', async ({ page }) => {
+  const errors = watchErrors(page);
+  await fakeSpeech(page);
+  await page.goto('#/lang/es');
+  await page.locator('#read-link').click();
+  await expect(page.locator('#stories .dialogue-card')).toHaveCount(3);
+  await expect(page.locator('#dialogues .dialogue-card').first()).toBeVisible();
+  await page.locator('#stories .dialogue-card').first().click();
+  await expect(page.locator('h1')).toContainText('La famille de Lucía');
+  // Toucher une phrase la fait lire.
+  await page.locator('.sent').nth(1).click();
+  await expect.poll(async () => (await said(page)).map((u) => u.text)).toContain('Tengo veinte años y estudio inglés.');
+  // Traduction affichée à la demande.
+  await expect(page.locator('.par-fr').first()).toBeHidden();
+  await page.locator('#toggle-fr').click();
+  await expect(page.locator('.par-fr').first()).toBeVisible();
+  // Un mot du lexique rejoint « Mes mots ».
+  await page.locator('.add-g').first().click();
+  await expect(page.locator('.toast').last()).toContainText('Mes mots');
+  const own = await page.evaluate(() => JSON.parse(localStorage.getItem('lingua.v1')).customDecks.es[0].cards[0]);
+  expect(own.term).toBe('el cocinero');
+  expect(own.example).toContain('cocinero');
+  // Questions : la bonne réponse est l'option d'origine n° 0, on la retrouve par son texte.
+  const answers = ['à Valence', 'cuisinier', 'que le chien dort dans le lit'];
+  for (const a of answers) {
+    await page.locator('#story-quiz .choice', { hasText: a }).click();
+    await page.waitForTimeout(950);
+  }
+  await expect(page.locator('#story-quiz .score')).toContainText('100');
+  const best = await page.evaluate(() => JSON.parse(localStorage.getItem('lingua.v1')).stories['es:familia-lucia'].best);
+  expect(best).toBe(100);
+  await page.goto('#/read/es');
+  await expect(page.locator('#stories .badge').first()).toContainText('100%');
+  expect(errors).toEqual([]);
+});

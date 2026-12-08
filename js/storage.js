@@ -8,6 +8,7 @@ const DEFAULTS = {
   customDecks: {}, // code langue -> [paquets]
   history: {}, // 'AAAA-MM-JJ' -> { reviews, newCards }
   dialogues: {}, // 'langue:id' -> { best, at }
+  stories: {}, // 'langue:id' -> { best, at } : histoires lues (score de compréhension)
   boosted: {}, // id de carte -> date : mots choisis pour être appris en priorité
   placement: {}, // code langue -> { level, at } : point de départ trouvé par le test de niveau
 };
@@ -32,6 +33,7 @@ function merge(saved) {
     customDecks: saved.customDecks || d.customDecks,
     history: saved.history || d.history,
     dialogues: saved.dialogues || d.dialogues,
+    stories: saved.stories || d.stories,
     boosted: saved.boosted || d.boosted,
     placement: saved.placement || d.placement,
   };
@@ -52,6 +54,7 @@ export const store = {
   get customDecks() { return data.customDecks; },
   get history() { return data.history; },
   get dialogues() { return data.dialogues; },
+  get stories() { return data.stories; },
   get boosted() { return data.boosted; },
   get placement() { return data.placement; },
 };

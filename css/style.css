@@ -675,3 +675,20 @@ button.chip-btn[aria-pressed="true"] { color: var(--gold); box-shadow: inset 0 0
 .voice-pick select { width: 100%; min-width: 0; font: inherit; font-size: 0.85rem; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
 .voice-help { margin-top: 10px; }
 .voice-help .ico { color: var(--gold); }
+
+/* Lire & écouter : histoires */
+.story { padding: 18px 18px 8px; margin-top: 14px; }
+.story-par { margin-bottom: 14px; }
+.story-par > p { margin: 0; font-size: 1.12rem; line-height: 1.75; }
+.story .sent { cursor: pointer; border-radius: 6px; padding: 1px 2px; transition: background 0.2s; }
+.story .sent.speaking { background: rgb(244 199 107 / 22%); color: var(--gold); }
+.story .par-fr { display: none; margin-top: 6px; color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+.story.show-fr .par-fr { display: block; }
+.glossary { list-style: none; padding: 6px 14px; margin: 0; }
+.glossary li { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "term speak add" "fr speak add"; align-items: center; column-gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.glossary li:last-child { border-bottom: 0; }
+.glossary .g-term { grid-area: term; font-weight: 600; }
+.glossary .g-fr { grid-area: fr; font-size: 0.92rem; }
+.glossary .speak { grid-area: speak; }
+.glossary .add-g { grid-area: add; }
+@media (hover: hover) { .story .sent:hover { background: rgb(255 255 255 / 6%); } }
