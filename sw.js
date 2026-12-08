@@ -1,6 +1,6 @@
 // Service worker : permet d'utiliser l'application hors ligne.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'lingua-v25';
+const VERSION = 'lingua-v26';
 const FILES = [
   './',
   'index.html',
@@ -8,6 +8,19 @@ const FILES = [
   'css/kids.css',
   'css/toeic.css',
   'js/app.js',
+  'js/ui/core.js',
+  'js/ui/speech.js',
+  'js/views/home.js',
+  'js/views/placement.js',
+  'js/views/language.js',
+  'js/views/path.js',
+  'js/views/browse.js',
+  'js/views/add.js',
+  'js/views/session.js',
+  'js/views/dialogue.js',
+  'js/views/stats.js',
+  'js/views/method.js',
+  'js/views/settings.js',
   'js/srs.js',
   'js/text.js',
   'js/storage.js',
