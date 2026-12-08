@@ -34,6 +34,17 @@ export const BASE_WORDS = [
   { id: 'bath', fr: 'le bain', category: 'home', tier: 1, emoji: ['🛁', '🛀'] },
   { id: 'daddy', fr: 'papa', category: 'family', tier: 1, emoji: ['👨'], person: true },
   { id: 'mummy', fr: 'maman', category: 'family', tier: 1, emoji: ['👩'], person: true },
+  // Deuxième palier : proposés une fois les premiers mots bien connus.
+  { id: 'cow', fr: 'la vache', category: 'animals', tier: 2, emoji: ['🐮', '🐄'] },
+  { id: 'horse', fr: 'le cheval', category: 'animals', tier: 2, emoji: ['🐴', '🐎'] },
+  { id: 'sheep', fr: 'le mouton', category: 'animals', tier: 2, emoji: ['🐑', '🐏'] },
+  { id: 'train', fr: 'le train', category: 'vehicles', tier: 2, emoji: ['🚂', '🚆', '🚄'] },
+  { id: 'bus', fr: 'le bus', category: 'vehicles', tier: 2, emoji: ['🚌', '🚍'] },
+  { id: 'plane', fr: 'l’avion', category: 'vehicles', tier: 2, emoji: ['✈️', '🛩️'] },
+  { id: 'hat', fr: 'le chapeau, le bonnet', category: 'home', tier: 2, emoji: ['🧢', '👒', '🎩'] },
+  { id: 'spoon', fr: 'la cuillère', category: 'food', tier: 2, emoji: ['🥄'] },
+  { id: 'bread', fr: 'le pain', category: 'food', tier: 2, emoji: ['🍞', '🥖'], mass: true },
+  { id: 'sock', fr: 'la chaussette', category: 'home', tier: 2, emoji: ['🧦'] },
 ];
 
 // Missions dans la vraie vie : l'enfant réutilise le mot avec le parent, hors de l'écran.
@@ -58,5 +69,17 @@ export const BASE_MISSIONS = [
   {
     id: 'find-cup', words: ['cup', 'milk', 'water'], emoji: '🥤', title: 'Trouve ton gobelet',
     parent: (t) => `Avant de boire, demandez « ${t.say} », puis nommez la boisson en la montrant : « ${t.word('milk')} » ou « ${t.word('water')} ».`,
+  },
+  {
+    id: 'find-hat', words: ['hat'], emoji: '🧢', title: 'Trouve ton bonnet',
+    parent: (t) => `Avant de sortir, demandez « ${t.say} ». Quand il le tend : « ${t.yes('hat')} »`,
+  },
+  {
+    id: 'find-spoon', words: ['spoon', 'bread'], emoji: '🥄', title: 'Où est la cuillère ?',
+    parent: (t) => `À table, demandez « ${t.say} ». Profitez-en pour nommer le pain : « ${t.word('bread')} ».`,
+  },
+  {
+    id: 'spot-bus', words: ['bus', 'train', 'plane'], emoji: '🚌', title: 'Repère un bus',
+    parent: (t) => `En promenade, cherchez des véhicules. Quand un bus passe, dites « ${t.say} » ; même jeu avec le train (« ${t.word('train')} ») et l’avion (« ${t.word('plane')} »).`,
   },
 ];

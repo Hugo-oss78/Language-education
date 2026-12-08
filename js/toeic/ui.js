@@ -2,6 +2,7 @@
 // Module isolé, chargé à la demande par app.js pour les routes #/toeic/…
 
 import test1 from '../../data/toeic/test1.js';
+import test2 from '../../data/toeic/test2.js';
 import {
   PARTS, LETTERS, flatten, screens, scoreTest, weakestPart, scriptFor,
 } from './engine.js';
@@ -11,8 +12,12 @@ import { dataKey } from '../profiles.js';
 
 const KEY = dataKey('lingua.toeic.v1'); // propre à chaque profil adulte
 const HUE = '#7fb6d9';
-const TEST = test1;
-const QUESTIONS = flatten(TEST);
+// Les tests blancs disponibles (numérotés à partir de 1 dans les adresses : #/toeic/exam/2).
+const TESTS = [test1, test2].map((test) => ({ test, questions: flatten(test) }));
+const testByNumber = (n) => TESTS[(Number(n) || 1) - 1] || TESTS[0];
+const testById = (id) => TESTS.find((t) => t.test.id === id) || TESTS[0];
+// Entraînement : toutes les questions d'une partie, tous tests confondus (renumérotées).
+const trainPool = (part) => TESTS.flatMap((t) => t.questions.filter((q) => q.part === part)).map((q, i) => ({ ...q, number: i + 1 }));
 
 let ctx = null; // { app, setActiveTab, setTheme, toast }
 
@@ -153,7 +158,7 @@ export async function routeToeic(sub, arg, helpers) {
   ctx = helpers;
   ctx.setActiveTab('home');
   ctx.setTheme(HUE);
-  if (sub === 'exam') return viewRunner({ mode: 'exam' });
+  if (sub === 'exam') return viewRunner({ mode: 'exam', n: Number(arg) || 1 });
   if (sub === 'train') return viewRunner({ mode: 'train', part: Number(arg) });
   if (sub === 'result') return viewResult(Number(arg));
   return viewHome();
@@ -163,8 +168,6 @@ export async function routeToeic(sub, arg, helpers) {
 
 function viewHome() {
   const { attempts } = loadData();
-  const lCount = QUESTIONS.filter((q) => q.section === 'L').length;
-  const rCount = QUESTIONS.length - lCount;
   render(`
     <header class="page-head">
       <a class="back" href="#/lang/en">${icon('back')} Anglais</a>
@@ -173,15 +176,21 @@ function viewHome() {
       <p class="lede">Entraîne-toi au format du TOEIC Listening &amp; Reading et obtiens une <b>estimation</b> de ton score.</p>
     </header>
 
-    <a class="hero glass" href="#/toeic/exam" style="--rim:var(--gold)">
-      <span class="orb big" style="--hue:var(--gold)">${icon('clock')}</span>
-      <span class="hero-body">
-        <span class="kicker">Conditions d’examen</span>
-        <strong>${esc(TEST.title)}</strong>
-        <span class="muted small">${lCount} questions d’écoute (audio joué une seule fois) + ${rCount} de lecture en ${TEST.readingMinutes} min · environ 35 min</span>
-      </span>
-      <span class="hero-go">${icon('arrow')}</span>
-    </a>
+    ${TESTS.map(({ test, questions }, k) => {
+      const lCount = questions.filter((q) => q.section === 'L').length;
+      const done = attempts.filter((a) => (a.testId || TESTS[0].test.id) === test.id);
+      const best = done.length ? Math.max(...done.map((a) => a.result.total.score)) : null;
+      return `
+      <a class="hero glass toeic-test" href="#/toeic/exam/${k + 1}" style="--rim:var(--gold)">
+        <span class="orb big" style="--hue:var(--gold)">${icon('clock')}</span>
+        <span class="hero-body">
+          <span class="kicker">Conditions d’examen${best !== null ? ` · meilleur score ≈ ${best}` : ''}</span>
+          <strong>${esc(test.title)}</strong>
+          <span class="muted small">${lCount} questions d’écoute (audio joué une seule fois) + ${questions.length - lCount} de lecture en ${test.readingMinutes} min · environ 35 min</span>
+        </span>
+        <span class="hero-go">${icon('arrow')}</span>
+      </a>`;
+    }).join('')}
     <p class="notice" id="voice-note" hidden>${icon('speaker')}<span>Aucune voix anglaise trouvée sur cet appareil : l’écoute ne pourra pas être lue à voix haute (le texte sera affiché à la place).</span></p>
 
     ${attempts.length ? `
@@ -189,7 +198,7 @@ function viewHome() {
       <ul class="toeic-history glass">
         ${attempts.map((a, i) => ({ a, i })).reverse().map(({ a, i }) => `
           <li><a href="#/toeic/result/${i}">
-            <span>${new Date(a.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+            <span>${new Date(a.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}<br><span class="muted small">${esc(testById(a.testId).test.title)}</span></span>
             <strong>≈ ${a.result.total.score}</strong>
             <span class="muted small">écoute ${a.result.L.score} (${a.result.L.cefr}) · lecture ${a.result.R.score} (${a.result.R.cefr})${a.aid ? ' · avec aide' : ''}</span>
           </a></li>`).join('')}
@@ -199,7 +208,7 @@ function viewHome() {
     <p class="muted small">Correction et explication en français après chaque question ; à l’écoute, tu peux réécouter et lire la transcription.</p>
     <section class="toeic-parts">
       ${Object.entries(PARTS).map(([n, p]) => {
-        const count = QUESTIONS.filter((q) => q.part === Number(n)).length;
+        const count = trainPool(Number(n)).length;
         return `<a class="glass toeic-part" href="#/toeic/train/${n}" style="--rim:${p.section === 'L' ? HUE : '#c79bf2'}">
           <span class="toeic-num">${n}</span>
           <span class="hero-body"><strong>${p.name}</strong><span class="muted small">${p.section === 'L' ? 'Écoute' : 'Lecture'} · ${count} questions · ${esc(p.desc)}</span></span>
@@ -211,7 +220,7 @@ function viewHome() {
     <section class="glass toeic-note">
       <p><strong>Est-ce le vrai TOEIC ?</strong> Non. Le TOEIC appartient à ETS et ses questions ne sont pas publiques.
         Ce test reprend fidèlement son <b>format</b> (7 parties, types de questions, pièges classiques), avec des questions écrites pour Lingua,
-        en version réduite : ${QUESTIONS.length} questions au lieu de 200.</p>
+        en version réduite : ${TESTS[0].questions.length} questions par test au lieu de 200.</p>
       <p><strong>Le score est une estimation.</strong> ETS convertit les bonnes réponses en score avec une table propre à chaque version du test, qui n’est pas publiée.
         Lingua fait une conversion simple et affiche une <b>fourchette</b> : avec peu de questions, la marge d’erreur est grande.
         Les niveaux du CECRL (A1 à C1) suivent les seuils officiels publiés par ETS.</p>
@@ -312,8 +321,9 @@ function screenBody(screen, { mode, answers, revealed, aid = false }) {
 
 // ---------- Test (examen ou entraînement) ----------
 
-function viewRunner({ mode, part }) {
-  const pool = mode === 'train' ? QUESTIONS.filter((q) => q.part === part) : QUESTIONS;
+function viewRunner({ mode, part, n = 1 }) {
+  const { test: TEST, questions: QUESTIONS } = testByNumber(n);
+  const pool = mode === 'train' ? trainPool(part) : QUESTIONS;
   if (!pool.length) { go('#/toeic'); return null; }
   const list = screens(pool);
   const answers = {};
@@ -532,6 +542,8 @@ function viewRunner({ mode, part }) {
 function viewResult(i) {
   const a = loadData().attempts[i];
   if (!a) { go('#/toeic'); return null; }
+  const { test: TEST, questions: QUESTIONS } = testById(a.testId);
+  const testNumber = TESTS.findIndex((t) => t.test === TEST) + 1;
   const { L, R, total, byPart } = a.result;
   const weak = weakestPart(byPart);
   const card = (label, s) => `<div class="glass toeic-score">
@@ -543,7 +555,7 @@ function viewResult(i) {
   render(`
     <header class="page-head">
       <a class="back" href="#/toeic">${icon('back')} TOEIC blanc</a>
-      <p class="eyebrow">${new Date(a.at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <p class="eyebrow">${esc(TEST.title)} · ${new Date(a.at).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
       <h1>≈ ${total.score} <span class="muted toeic-of">/ 990</span></h1>
       <p class="lede">Score <b>estimé</b>, probablement entre <b>${total.low}</b> et <b>${total.high}</b>.</p>
       ${a.aid ? '<p class="notice">Passé <b>avec aide</b> (texte des réponses affiché aux parties 1 et 2) : le score d’écoute est sans doute plus haut qu’au vrai TOEIC.</p>' : ''}
@@ -577,7 +589,7 @@ function viewResult(i) {
         Le vrai TOEIC (200 questions, table de conversion d’ETS) peut donner un résultat différent.
         Les niveaux CECRL viennent des seuils minimaux publiés par ETS : écoute B1 dès 275, B2 dès 400, C1 dès 490 ; lecture B1 dès 275, B2 dès 385, C1 dès 455.</p>
     </section>
-    <div class="btn-row center"><a class="btn primary" href="#/toeic/exam">Repasser le test</a><a class="btn" href="#/toeic">Retour</a></div>
+    <div class="btn-row center"><a class="btn primary" href="#/toeic/exam/${testNumber}">Repasser le test</a><a class="btn" href="#/toeic">Retour</a></div>
   `);
   return null;
 }
