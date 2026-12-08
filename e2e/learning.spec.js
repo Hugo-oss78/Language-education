@@ -143,3 +143,36 @@ test('FSRS : une progression de l’ancien algorithme se convertit sans erreur',
   expect(states.some((s) => s.stability > 0 && s.difficulty >= 1 && s.ease === undefined)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test('séance écriture : phrases à traduire, reconstruire ou écrire sous la dictée', async ({ page }) => {
+  const errors = watchErrors(page);
+  await fakeSpeech(page);
+  await seedStorage(page, 'lingua.v1', { settings: { newPerDay: 6 } });
+  // Sans mot appris : message d'accueil.
+  await page.goto('#/session/en/all?mode=write');
+  await expect(page.locator('h1')).toContainText('Pas encore de mots');
+  // On apprend quelques mots, puis la séance écriture ne propose que de la production.
+  await page.goto('#/session/en/all');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  await page.goto('#/lang/en');
+  await page.locator('a[href$="?mode=write"]').click();
+  const labels = new Set();
+  for (let n = 0; n < 60 && !(await page.locator('.score').count()); n++) {
+    const chip = page.locator('.kind-chip span').first();
+    if (await chip.count()) labels.add((await chip.textContent()).trim());
+    if (await page.locator('.initials').count()) await expect(page.locator('.initials')).toContainText('_');
+    const input = page.locator('input[name="guess"]');
+    if (await input.count()) {
+      await input.fill('something else entirely');
+      await input.press('Enter');
+      // Réponse fausse : on la compte comme juste (« J'avais raison ») pour finir la séance.
+      if (await page.locator('#override').count()) await page.locator('#override').click();
+    }
+    else if (await page.locator('.tile:not([disabled])').count()) await page.locator('.tile:not([disabled])').first().click();
+    else if (await page.locator('#check:not([disabled])').count()) await page.locator('#check').click();
+    if (await page.locator('#continue').count()) await page.locator('#continue').click();
+  }
+  await expect(page.locator('.score')).toBeVisible();
+  expect([...labels].some((l) => ['Traduis la phrase', 'Reconstruis la phrase', 'Dictée'].includes(l))).toBe(true);
+  expect(errors).toEqual([]);
+});

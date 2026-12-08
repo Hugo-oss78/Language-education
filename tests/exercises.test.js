@@ -91,8 +91,35 @@ test('exercices adaptés aux lettres et aux phrases', () => {
   const sentence = { term: 'I usually get up early.', sentence: true };
   const early = new Set([0, 0.9].map((r) => pickExercise({ reps: 0 }, sentence, { rand: () => r })));
   assert.ok(early.has(KINDS.ORDER));
-  const late = new Set([0, 0.3, 0.6, 0.9].map((r) => pickExercise({ reps: 5 }, sentence, { rand: () => r, canListen: true })));
+  const late = new Set(Array.from({ length: 20 }, (_, i) => i / 20).map((r) => pickExercise({ reps: 5 }, sentence, { rand: () => r, canListen: true })));
   assert.ok(late.has(KINDS.SPEAK) && late.has(KINDS.TYPE), 'production écrite et orale ensuite');
   const noVoice = [0, 0.3, 0.6, 0.9].map((r) => pickExercise({ reps: 5 }, sentence, { rand: () => r, canListen: false }));
   assert.ok(!noVoice.includes(KINDS.SPEAK) && !noVoice.includes(KINDS.LISTEN), 'rien d’oral sans voix');
+});
+
+test('production : phrase à écrire, initiales et exercices possibles', async () => {
+  const { productionOf, initialsOf, productionKinds, pickExercise, KINDS, PRODUCTION } = await import('../js/exercises.js');
+  const word = { term: 'by the way', fr: 'au fait', example: 'By the way, did you call your mum?', exampleFr: 'Au fait, tu as appelé ta mère ?' };
+  assert.deepEqual(productionOf(word), { target: word.example, fr: word.exampleFr });
+  assert.equal(initialsOf('By the way, did you call your mum?'), 'B_ t__ w__, d__ y__ c___ y___ m__?');
+  assert.deepEqual(productionKinds(word, true), [KINDS.TRANSLATE, KINDS.REBUILD, KINDS.DICTATION]);
+  // Sans traduction de l'exemple : seulement la dictée.
+  assert.deepEqual(productionKinds({ ...word, exampleFr: '' }, true), [KINDS.DICTATION]);
+  // Pas de production pour une écriture non latine ou une phrase trop courte.
+  assert.equal(productionOf({ term: 'नमस्ते', translit: 'namaste', example: 'नमस्ते, तपाईंलाई कस्तो छ?', exampleFr: 'Bonjour' }), null);
+  assert.equal(productionOf({ term: 'hi', example: 'Hi there', exampleFr: 'Salut' }), null);
+  // Séance écriture : toujours un exercice de production quand c'est possible.
+  for (let i = 0; i < 20; i++) assert.ok(PRODUCTION.has(pickExercise({ reps: 1 }, word, { mode: 'write', canListen: true })));
+  // Mot tout neuf : jamais de phrase entière.
+  for (let i = 0; i < 20; i++) assert.ok(!PRODUCTION.has(pickExercise({ reps: 0 }, word, { canListen: true })));
+});
+
+test('gradeSentence : tolère fautes de frappe et ponctuation, pas les mots manquants', async () => {
+  const { gradeSentence } = await import('../js/text.js');
+  const ref = 'By the way, did you call your mum?';
+  assert.equal(gradeSentence('by the way did you call your mum', ref), 'exact');
+  assert.equal(gradeSentence('By the way, did you cal your mum?', ref), 'close');
+  assert.equal(gradeSentence('By the way, you call your mum?', ref), 'close'); // un mot sur 8
+  assert.equal(gradeSentence('the way you mum', ref), 'wrong');
+  assert.equal(gradeSentence('', ref), 'wrong');
 });

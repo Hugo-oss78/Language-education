@@ -105,6 +105,8 @@ La séance du jour mélange révisions et nouveaux mots. Chaque mot suit une **d
 4. **Produire** : écrire la traduction (petites fautes de frappe tolérées, translittération acceptée pour le népalais et l’arabe), comprendre à l’oral.
 
 Les **phrases** se remettent dans l’ordre, s’écrivent et se **répètent à voix haute** (« À toi de le dire »).
+
+**Production de phrases entières** (mots bien connus, alphabet latin) : *Reconstruis la phrase* (chaque mot réduit à son initiale), *Traduis la phrase* (depuis le français) et *Dictée* (écouter puis écrire). La correction tolère fautes de frappe et ponctuation ; une phrase ratée compte « Difficile » pour le mot, qui revient avec le mot seul à écrire. La **Séance écriture** (page d’une langue) ne propose que ces exercices, sur les mots déjà appris.
 Les **lettres** (népalais, arabe) : reconnaître la lettre, la retrouver, écrire son son.
 La **reconnaissance vocale** est facultative et désactivée par défaut : selon le navigateur,
 l’audio peut être envoyé au service de Google ou d’Apple. Sans elle, on s’auto-évalue.

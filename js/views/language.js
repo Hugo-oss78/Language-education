@@ -96,6 +96,7 @@ async function viewLanguage(code) {
     <div class="quick-row">
       <a class="chip-btn glass" href="#/quiz/${code}/all">${icon('target')} Quiz éclair</a>
       <a class="chip-btn glass" href="#/session/${code}/all?mode=flash">${icon('cards')} Cartes seules</a>
+      <a class="chip-btn glass" href="#/session/${code}/all?mode=write">${icon('pen')} Séance écriture</a>
     </div>
     ${code === 'en' ? `
       <a class="add-word glass" href="#/toeic" style="--rim:#7fb6d9">
