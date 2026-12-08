@@ -198,7 +198,7 @@ h1, h2, h3, strong { text-wrap: balance; }
 .cta .ico { width: 28px; height: 28px; stroke-width: 2.2; }
 .cta.idle { background: var(--surface); color: var(--text); box-shadow: none; border: 1px solid var(--border); }
 .cta.idle .ico { color: var(--gold); }
-.quick-row { display: flex; gap: 10px; margin-top: 12px; }
+.quick-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .chip-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; border-radius: 16px; color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.95rem; }
 .chip-btn .ico { color: var(--theme); }
 
@@ -299,6 +299,8 @@ mark { background: none; color: var(--theme); font-weight: 500; text-shadow: 0 0
 .mine-text { font-weight: 500; overflow-wrap: anywhere; }
 .mine del { color: var(--bad); text-decoration: line-through 2px; background: rgb(240 140 108 / 14%); border-radius: 4px; padding: 0 1px; }
 .mine ins { color: var(--good); text-decoration: underline 2px; text-underline-offset: 3px; background: rgb(159 214 139 / 14%); border-radius: 4px; padding: 0 1px; }
+.initials { font-size: 1.35rem; letter-spacing: 0.04em; line-height: 1.6; margin: 0 0 6px; overflow-wrap: anywhere; }
+.sentence-fr { font-size: 1.35rem; line-height: 1.4; }
 .mine .wrong { color: var(--bad); text-decoration: line-through 1px; }
 
 .cloze .sentence { font-size: 1.3rem; line-height: 1.5; margin: 0; }

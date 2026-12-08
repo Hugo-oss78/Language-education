@@ -1,14 +1,14 @@
 import { getLanguage } from '../../data/languages.js';
 import {
-  bare, choicesFor, clozeOf, KIND_LABELS, KINDS, orderTiles, pickExercise, pickQuizExercise,
-  shuffle,
+  bare, choicesFor, clozeOf, initialsOf, KIND_LABELS, KINDS, orderTiles, pickExercise, pickQuizExercise,
+  PRODUCTION, productionKinds, productionOf, shuffle, tokens,
 } from '../exercises.js';
 import { icon } from '../icons.js';
 import { stepAfter } from '../path.js';
 import { orderFresh } from '../placement.js';
 import { GRADES, isDue, isNew, previewIntervals, review } from '../srs.js';
 import { logReview, save, store, streak } from '../storage.js';
-import { alternatives, closestAnswer, diffChars, gradeTyped, normalize } from '../text.js';
+import { alternatives, closestAnswer, diffChars, gradeSentence, gradeTyped, normalize } from '../text.js';
 import {
   app, banner, counts, esc, exampleHtml, go, interleave, langAttrs, loadLanguage, loadPath,
   newLeftToday, onLeave, OWN_DECK, pct, plural, progressBar, render, setActiveTab, setTheme,
@@ -18,7 +18,16 @@ import { bindSpeak, canRecognize, canSpeak, recognizeOnce, speak, speakBtn } fro
 
 // ---------- Séance (révisions, nouveaux mots, quiz) ----------
 
+// Séance « écriture » : des mots déjà vus (les plus urgents d'abord), à réemployer dans des phrases.
+function buildWriteQueue(cards, opts) {
+  const seen = cards.filter((c) => !isNew(stateOf(c))).sort((a, b) => stateOf(a).due - stateOf(b).due);
+  const withSentence = seen.filter((c) => productionKinds(c, opts.canListen).length);
+  const list = [...withSentence, ...seen.filter((c) => !withSentence.includes(c))].slice(0, 12);
+  return shuffle(list).map((card) => ({ card, kind: pickExercise(stateOf(card), card, opts) }));
+}
+
 function buildQueue(cards, code, deckOnly, opts, learn = false) {
+  if (opts.mode === 'write') return buildWriteQueue(cards, opts);
   const now = Date.now();
   // Révisions dues, mélangées : alterner les thèmes aide à mieux retenir.
   const due = shuffle(cards.filter((c) => isDue(stateOf(c), now)));
@@ -78,12 +87,26 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
   const pathStep = path ? { type: 'deck', id: scope[0].id } : null;
   const wasDone = pathStep ? path.statusOf(pathStep).done : false;
   const back = `#/lang/${code}`;
-  const title = quiz ? (scope.length > 1 && deckId !== 'all' ? 'Quiz de l’unité' : 'Quiz éclair') : deckId === 'all' ? 'Séance du jour' : scope[0].title;
+  const writing = !quiz && opts.mode === 'write';
+  const title = quiz ? (scope.length > 1 && deckId !== 'all' ? 'Quiz de l’unité' : 'Quiz éclair') : writing ? 'Séance écriture' : deckId === 'all' ? 'Séance du jour' : scope[0].title;
   const total = new Set(queue.map((q) => q.card.id)).size;
   const tally = { right: 0, wrong: 0, fresh: 0 };
   const finished = new Set();
   let keys = {};
 
+  if (!total && writing) {
+    setTheme(lang.hue);
+    return render(`
+      ${banner(interleave([code], [{ icon: 'pen', hue: '#f4c76b' }, { icon: 'star', hue: '#f4c76b' }]))}
+      <section class="empty">
+        <h1>Pas encore de mots à écrire</h1>
+        <p class="muted">La séance écriture réutilise les mots que tu as déjà appris. Commence par une séance du jour.</p>
+        <div class="btn-row center">
+          <a class="btn primary" href="#/session/${code}/all">${icon('bolt')} Séance du jour</a>
+          <a class="btn" href="${back}">Retour</a>
+        </div>
+      </section>`);
+  }
   if (!total) {
     setTheme(lang.hue);
     return render(`
@@ -159,9 +182,11 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
       </div>`;
   }
 
+  let currentKind = null;
   function next() {
     const item = queue.shift();
     if (!item) return finish();
+    currentKind = item.kind;
     (RENDERERS[item.kind] || RENDERERS[KINDS.MCQ_MEANING])(item.card);
   }
 
@@ -173,6 +198,12 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
     if (quiz) {
       finished.add(card.id);
       logReview(false, ok, code);
+    } else if (!ok && PRODUCTION.has(currentKind)) {
+      // Phrase entière ratée : le mot lui-même est peut-être su. On le note « Difficile »
+      // (pas d'oubli compté) et il revient un peu plus loin, avec le mot seul à écrire.
+      store.progress[card.id] = review(prev, GRADES.HARD);
+      logReview(false, false, code);
+      queue.splice(Math.min(queue.length, 3), 0, { card, kind: card.sentence ? KINDS.ORDER : KINDS.TYPE });
     } else {
       store.progress[card.id] = review(prev, grade);
       logReview(isNew(prev), ok, code);
@@ -270,7 +301,7 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
       <button type="button" class="link small" id="hint">${icon('lightbulb')} Un indice ?</button>`;
   }
 
-  function bindType(card, answers, hintText) {
+  function bindType(card, answers, hintText, grade = gradeTyped) {
     const form = $('.type-form');
     let hinted = false;
     form.guess.focus();
@@ -282,7 +313,7 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
       e.preventDefault();
       const given = form.guess.value;
       if (!given.trim()) return form.guess.focus();
-      const res = gradeTyped(given, ...answers);
+      const res = grade(given, ...answers);
       form.remove();
       $('#hint')?.remove();
       // Un indice utilisé plafonne la note à « Difficile ».
@@ -390,6 +421,46 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
           ${card.translit ? '<p class="muted small form-note">Écriture locale ou lettres latines : les deux sont acceptées.</p>' : ''}
         </div>`);
       bindType(card, [card.term, card.translit], hintFor(card.translit || card.term));
+    },
+
+    // Production de phrases entières : traduire, reconstruire à partir des initiales, dictée.
+    [KINDS.TRANSLATE](card) {
+      const p = productionOf(card);
+      if (!p) return RENDERERS[KINDS.TYPE](card);
+      frame(card, KIND_LABELS[KINDS.TRANSLATE], 'pen', `
+        <div class="prompt">
+          <span class="prompt-fr glow sentence-fr">${esc(p.fr)}</span>
+          <p class="muted small">Écris toute la phrase${card.sentence ? '' : ` (avec « ${esc(alternatives(card.term)[0])} »)`}.</p>
+          ${typeForm(`En ${lang.name.toLowerCase()}…`, langAttrs(lang))}
+        </div>`);
+      bindType(card, [p.target], `${esc(initialsOf(p.target))}`, gradeSentence);
+    },
+
+    [KINDS.REBUILD](card) {
+      const p = productionOf(card);
+      if (!p) return RENDERERS[KINDS.TYPE](card);
+      frame(card, KIND_LABELS[KINDS.REBUILD], 'puzzle', `
+        <div class="prompt">
+          <p class="initials glow" ${langAttrs(lang)}>${esc(initialsOf(p.target))}</p>
+          <p class="example-fr">${esc(p.fr)}</p>
+          <p class="muted small">Chaque mot est réduit à sa première lettre : réécris la phrase en entier.</p>
+          ${typeForm('La phrase complète…', langAttrs(lang))}
+        </div>`);
+      const words = tokens(p.target);
+      bindType(card, [p.target], `Début : « <b ${langAttrs(lang)}>${esc(words.slice(0, Math.ceil(words.length / 3)).join(' '))}</b>… »`, gradeSentence);
+    },
+
+    [KINDS.DICTATION](card) {
+      const p = productionOf(card, { needFr: false });
+      if (!p || !canSpeak(code)) return RENDERERS[KINDS.TYPE](card);
+      frame(card, KIND_LABELS[KINDS.DICTATION], 'headphones', `
+        <div class="prompt listen">
+          <button type="button" class="play" data-say="${esc(p.target)}" aria-label="Réécouter">${icon('speaker')}</button>
+          <p class="muted small">Écoute, puis écris ce que tu entends. Tu peux réécouter autant de fois que tu veux.</p>
+          ${typeForm('Ce que tu entends…', langAttrs(lang))}
+        </div>`);
+      setTimeout(() => speak(p.target, code), 250);
+      bindType(card, [p.target], `${esc(initialsOf(p.target))}${p.fr ? `<br><span class="muted">${esc(p.fr)}</span>` : ''}`, gradeSentence);
     },
 
     [KINDS.ORDER](card) {

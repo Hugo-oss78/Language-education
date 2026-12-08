@@ -17,6 +17,9 @@ export const KINDS = Object.freeze({
   LISTEN: 'listen', // écouter → choisir le sens
   ORDER: 'order', // remettre les mots d'une phrase dans l'ordre
   SPEAK: 'speak', // écouter puis répéter à voix haute
+  TRANSLATE: 'translate', // phrase en français → l'écrire entière dans la langue
+  DICTATION: 'dictation', // écouter une phrase → l'écrire
+  REBUILD: 'rebuild', // phrase réduite aux initiales (+ sens) → la réécrire en entier
 });
 
 export const KIND_LABELS = {
@@ -29,7 +32,13 @@ export const KIND_LABELS = {
   [KINDS.LISTEN]: 'Écoute',
   [KINDS.ORDER]: 'Remets dans l’ordre',
   [KINDS.SPEAK]: 'À toi de le dire',
+  [KINDS.TRANSLATE]: 'Traduis la phrase',
+  [KINDS.DICTATION]: 'Dictée',
+  [KINDS.REBUILD]: 'Reconstruis la phrase',
 };
+
+// Exercices où l'on produit une phrase entière (les plus exigeants, réservés aux mots déjà connus).
+export const PRODUCTION = new Set([KINDS.TRANSLATE, KINDS.DICTATION, KINDS.REBUILD]);
 
 export function shuffle(list, rand = Math.random) {
   const a = [...list];
@@ -111,11 +120,47 @@ export function orderTiles(card, pool, rand = Math.random, extra = 0) {
   return { answer, tiles };
 }
 
+// Phrase à produire pour une carte : la phrase elle-même (carte « phrase ») ou son exemple.
+// Seulement en alphabet latin (écrire une phrase entière en devanagari ou en arabe au clavier
+// d'un téléphone serait surtout un exercice de clavier) et pour des phrases de 3 à 16 mots.
+const LATIN = /^[\p{Script=Latin}\p{N}\p{P}\p{Zs}\p{S}]+$/u;
+export function productionOf(card, { needFr = true } = {}) {
+  if (card.script || card.translit) return null;
+  const target = card.sentence ? alternatives(card.term)[0] : card.example;
+  const fr = card.sentence ? card.fr : card.exampleFr;
+  if (!target || (needFr && !fr) || !LATIN.test(target)) return null;
+  const n = tokens(target).length;
+  if (n < 3 || n > 16) return null;
+  return { target, fr: fr || '' };
+}
+
+// Phrase réduite à l'initiale de chaque mot : « By the way, did » → « B_ t__ w__, d__ ».
+export function initialsOf(sentence) {
+  return tokens(sentence).map((w) => {
+    let first = true;
+    return w.replace(/[\p{L}\p{M}]/gu, (ch) => {
+      if (first) { first = false; return ch; }
+      return '_';
+    });
+  }).join(' ');
+}
+
+// Exercices de production possibles pour cette carte.
+export function productionKinds(card, canListen) {
+  const kinds = [];
+  if (productionOf(card)) kinds.push(KINDS.TRANSLATE, KINDS.REBUILD);
+  if (canListen && productionOf(card, { needFr: false })) kinds.push(KINDS.DICTATION);
+  return kinds;
+}
+
 // Choisit l'exercice selon le type de carte et son niveau de maîtrise (réussites d'affilée).
 export function pickExercise(state, card, { rand = Math.random, canListen = false, mode = 'auto' } = {}) {
   if (mode === 'flash') return KINDS.FLASH;
   const reps = state?.reps || 0;
   const pick = (pool) => pool[Math.floor(rand() * pool.length)];
+  const production = productionKinds(card, canListen);
+  // Séance « écriture » : uniquement de la production (le mot seul, à défaut de phrase).
+  if (mode === 'write') return production.length ? pick(production) : card.sentence ? KINDS.ORDER : KINDS.TYPE;
 
   // Lettres d'un alphabet : reconnaître la lettre, puis la retrouver, puis écrire le son.
   if (card.script) {
@@ -129,7 +174,8 @@ export function pickExercise(state, card, { rand = Math.random, canListen = fals
     const typable = card.term.length <= 40 && !card.translit;
     if (reps === 0) return pick([KINDS.MCQ_MEANING, KINDS.ORDER]);
     if (reps === 1) return pick([KINDS.ORDER, canListen ? KINDS.LISTEN : KINDS.ORDER]);
-    return pick([KINDS.ORDER, typable ? KINDS.TYPE : KINDS.ORDER, canListen ? KINDS.SPEAK : KINDS.ORDER, canListen ? KINDS.LISTEN : KINDS.MCQ_TERM]);
+    const later = [KINDS.ORDER, typable ? KINDS.TYPE : KINDS.ORDER, canListen ? KINDS.SPEAK : KINDS.ORDER, canListen ? KINDS.LISTEN : KINDS.MCQ_TERM];
+    return pick(reps >= 3 ? [...later, ...production] : later);
   }
   const hasCloze = !!clozeOf(card);
   const long = card.term.length > 32; // longues phrases : l'écriture exacte devient frustrante
@@ -142,6 +188,9 @@ export function pickExercise(state, card, { rand = Math.random, canListen = fals
 
   if (long) pool = pool.map((k) => (k === KINDS.TYPE || k === KINDS.CLOZE_TYPE ? KINDS.CLOZE_MCQ : k));
   if (!hasCloze) pool = pool.map((k) => (k === KINDS.CLOZE_MCQ || k === KINDS.CLOZE_TYPE ? KINDS.MCQ_TERM : k));
+  // Mot bien connu : on le réemploie dans une phrase entière (reconstruire, puis traduire ou écrire sous la dictée).
+  if (reps === 3 && production.includes(KINDS.REBUILD)) pool.push(KINDS.REBUILD);
+  if (reps >= 4) pool.push(...production);
   return pick(pool);
 }
 

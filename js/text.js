@@ -9,7 +9,7 @@ export function normalize(text) {
     .replace(/[ʿʾ]/g, '') // signes de translittération de l'arabe
     .replace(/[’‘`]/g, "'")
     .replace(/\([^)]*\)/g, ' ') // précisions entre parenthèses
-    .replace(/[.,!?;:"«»¿¡؟،।…-]/g, ' ')
+    .replace(/[.,!?;:"«»“”„¿¡؟،।…-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/^(?:(?:to|the|a|an|le|la|les|un|une|se)\s+|l'|s')/, '');
@@ -51,6 +51,35 @@ export function gradeTyped(input, ...answers) {
   const compact = (t) => t.replace(/[\s']/g, '');
   if (refs.some((r) => compact(r) === compact(given))) return 'close';
   return refs.some((r) => levenshtein(r, given) <= tolerance(r.length)) ? 'close' : 'wrong';
+}
+
+// Correction d'une phrase entière : tolère les fautes de frappe dans les mots, la ponctuation,
+// les majuscules et les accents. « close » si seules des fautes d'orthographe restent (ou un seul mot
+// de différence dans une phrase d'au moins 5 mots), sinon « wrong ».
+export function gradeSentence(input, ...answers) {
+  const given = normalize(input);
+  if (!given) return 'wrong';
+  const refs = answers.filter(Boolean).flatMap(alternatives).map(normalize).filter(Boolean);
+  if (refs.includes(given)) return 'exact';
+  const compact = (t) => t.replace(/[\s']/g, '');
+  if (refs.some((r) => compact(r) === compact(given))) return 'close';
+  const a = given.split(' ');
+  const tol = (w) => (w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0);
+  const same = (x, y) => x === y || levenshtein(x, y) <= tol(y);
+  for (const r of refs) {
+    const b = r.split(' ');
+    // Distance en mots, où un mot mal orthographié compte comme juste.
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (same(a[i - 1], b[j - 1]) ? 0 : 1));
+      }
+    }
+    const dist = d[a.length][b.length];
+    if (dist === 0 || (dist === 1 && b.length >= 5)) return 'close';
+  }
+  return 'wrong';
 }
 
 // Lecture CSV minimale : gère les guillemets et détecte le séparateur (; , ou tabulation).
