@@ -134,7 +134,8 @@ Les modules JavaScript ne fonctionnent pas en ouvrant simplement le fichier : il
 ```bash
 npm start          # équivaut à : python3 -m http.server 8000
 # puis ouvrir http://localhost:8000
-npm test           # tests (Node 20+)
+npm test           # tests unitaires (Node 20+)
+npm run test:e2e   # tests navigateur (Playwright, téléphone simulé) : npm ci puis npx playwright install chromium
 ```
 
 ## Installer sur téléphone
@@ -187,5 +188,6 @@ docs/                 documentation (Mode Enfant)
 fonts/                Fraunces + IBM Plex Sans (licence SIL OFL)
 icons/                icône de l’application
 sw.js                 mode hors ligne
-tests/                tests (node --test)
+tests/                tests unitaires (node --test)
+e2e/                  tests navigateur (Playwright) : pages, séances, Mode Enfant, TOEIC, hors ligne
 ```

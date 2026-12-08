@@ -770,6 +770,8 @@ function viewSession(profile) {
         </div>
       </div>`);
     ctx.app.querySelector('[data-done]').addEventListener('click', () => {
+      // Un seul enregistrement, même en cas de double appui.
+      ctx.app.querySelectorAll('[data-done], [data-later]').forEach((b) => { b.disabled = true; });
       markMission(profile.id, m.id);
       missionsDone.push(m.id);
       speakNow([C.phrases.greatJob()], () => later(next, 300));

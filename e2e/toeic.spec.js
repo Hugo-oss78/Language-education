@@ -1,0 +1,72 @@
+// TOEIC blanc : examen complet, compteur, aide, son bloqué (iPhone), fin du chrono, entraînement.
+import { test, expect } from '@playwright/test';
+import { fakeSpeech, watchErrors } from './helpers.js';
+
+test('examen complet : 50 questions, réponses non écrites aux parties 1–2, résultat et historique', async ({ page }) => {
+  test.setTimeout(120_000);
+  await fakeSpeech(page);
+  const errors = watchErrors(page);
+  await page.goto('#/toeic');
+  await page.locator('a[href="#/toeic/exam"]').click();
+  await page.locator('#begin').click();
+  await expect(page.locator('.counter')).toHaveText('1/50');
+  await expect(page.locator('.toeic-hint')).toBeVisible();
+  let questions = 0;
+  for (let n = 0; n < 40; n++) {
+    if (/#\/toeic\/result/.test(page.url())) break;
+    if (await page.locator('#start-reading').count()) { await page.locator('#start-reading').click(); continue; }
+    const part = Number((await page.locator('.kind-chip').textContent()).match(/Partie (\d)/)[1]);
+    const groups = page.locator('.toeic-choices');
+    const count = await groups.count();
+    if (part <= 2) await expect(groups.first().locator('.choice span')).toHaveCount(0);
+    for (let i = 0; i < count; i++) await groups.nth(i).locator('.choice').first().click();
+    questions += count;
+    await page.locator('#next').click();
+  }
+  expect(questions).toBe(50);
+  await expect(page.locator('.toeic-scores')).toBeVisible();
+  await expect(page.locator('h1')).toContainText('/ 990');
+  await page.goto('#/toeic');
+  await expect(page.locator('.toeic-history li')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('aide « Afficher le texte des réponses » : réponses écrites et score marqué', async ({ page }) => {
+  await fakeSpeech(page);
+  await page.goto('#/toeic/exam');
+  await page.locator('#aid').check();
+  await page.locator('#begin').click();
+  await expect(page.locator('.toeic-choices .choice span')).toHaveCount(4);
+});
+
+test('son bloqué comme sur iPhone : bouton « Lancer l’écoute »', async ({ page }) => {
+  await fakeSpeech(page, { blocked: true });
+  await page.goto('#/toeic/exam');
+  await page.locator('#begin').click();
+  await expect(page.locator('#start-audio')).toBeVisible({ timeout: 6000 });
+  await page.evaluate(() => { window.__allowSpeech = true; });
+  await page.locator('#start-audio').click();
+  await expect(page.locator('#audio-state')).toContainText('Fin de l’enregistrement', { timeout: 6000 });
+});
+
+test('la lecture se termine seule à la fin du chrono', async ({ page }) => {
+  await page.clock.install();
+  await fakeSpeech(page);
+  await page.goto('#/toeic/exam');
+  await page.locator('#begin').click();
+  for (let n = 0; n < 20 && !(await page.locator('#start-reading').count()); n++) await page.locator('#next').click();
+  await page.locator('#start-reading').click();
+  await expect(page.locator('#timer')).toBeVisible();
+  await page.clock.fastForward('19:05');
+  await expect(page.locator('.toeic-scores')).toBeVisible();
+});
+
+test('entraînement : correction immédiate et transcription', async ({ page }) => {
+  await fakeSpeech(page);
+  await page.goto('#/toeic/train/2');
+  await page.locator('#begin').click();
+  await page.locator('.choice').first().click();
+  await expect(page.locator('.toeic-explain')).toBeVisible();
+  await expect(page.locator('.toeic-transcript')).toBeVisible();
+  await expect(page.locator('#replay')).toBeVisible();
+});

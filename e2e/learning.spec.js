@@ -1,0 +1,121 @@
+// Parcours d'apprentissage du mode adulte : séance, étape, dialogue, ajout de mot, test de niveau.
+import { test, expect } from '@playwright/test';
+import { fakeSpeech, watchErrors, answerUntilEnd, seedStorage, said } from './helpers.js';
+
+test.beforeEach(async ({ page }) => {
+  await fakeSpeech(page);
+});
+
+test('séance complète, puis statistiques et sauvegarde de la progression', async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedStorage(page, 'lingua.v1', { settings: { newPerDay: 4 } });
+  await page.goto('#/session/es/saludos?learn=1');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  await expect(page.locator('.score')).toBeVisible();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lingua.v1')));
+  expect(Object.keys(stored.progress).length).toBeGreaterThan(0);
+  await page.goto('#/stats');
+  await expect(page.locator('.tiles')).toContainText('mot');
+  expect(errors).toEqual([]);
+});
+
+test('« Continuer l’étape » relance bien une séance (lien vers la même adresse)', async ({ page }) => {
+  await seedStorage(page, 'lingua.v1', { settings: { newPerDay: 3 } });
+  await page.goto('#/session/en/phrasal-verbs?learn=1');
+  await answerUntilEnd(page, { until: '.step-done' });
+  const link = page.locator('.step-done a.btn');
+  await expect(link).toHaveAttribute('href', await page.evaluate(() => location.hash));
+  await link.click();
+  await expect(page.locator('.step-done')).toHaveCount(0);
+  await expect(page.locator('.kind-chip')).toBeVisible();
+});
+
+test('écoute : le texte entendu s’affiche ; « J’avais raison » s’annule et résiste au double appui', async ({ page }) => {
+  let heard = false;
+  let override = false;
+  for (let round = 0; round < 15 && !(heard && override); round++) {
+    await page.goto(`?r=${round}#/quiz/en/all`);
+    for (let n = 0; n < 12 && !(heard && override); n++) {
+      if (!heard && await page.locator('#heard').count()) {
+        await page.locator('.choice').first().click();
+        await expect(page.locator('.heard strong')).not.toBeEmpty();
+        heard = true;
+      } else if (!override && await page.locator('input[name="guess"]').count()) {
+        await page.locator('input[name="guess"]').fill('n’importe quoi');
+        await page.locator('input[name="guess"]').press('Enter');
+        const btn = page.locator('#override');
+        await btn.dblclick();
+        await expect(page.locator('.verdict')).toContainText('Compté comme juste');
+        await expect(btn).toContainText('Annuler');
+        await expect(page.locator('#continue')).toBeVisible();
+        await page.waitForTimeout(700);
+        await btn.click();
+        await expect(page.locator('.verdict')).toContainText('Ta réponse');
+        override = true;
+      } else {
+        const choice = page.locator('.choice:not([disabled])').first();
+        if (await choice.count()) await choice.click();
+        else {
+          const input = page.locator('form input:not([disabled])').first();
+          if (await input.count()) { await input.fill('x'); await input.press('Enter'); }
+          else if (await page.locator('.tile:not([disabled])').count()) await page.locator('.tile:not([disabled])').first().click();
+        }
+      }
+      if (await page.locator('#continue').count()) await page.locator('#continue').click();
+    }
+  }
+  expect(heard).toBe(true);
+  expect(override).toBe(true);
+});
+
+test('dialogue : trois questions puis score', async ({ page }) => {
+  await page.goto('#/dialogue/en/airport');
+  for (let i = 0; i < 3; i++) {
+    await page.locator('.dia-q .choice:not([disabled])').first().click();
+    await page.waitForTimeout(1000);
+  }
+  await expect(page.locator('.dia-score')).toContainText('sur 3');
+});
+
+test('ajouter un mot avec une proposition de traduction en ligne', async ({ page }) => {
+  await page.route(/mymemory/, (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ responseData: { translatedText: 'chouette' }, responseStatus: 200 }) }));
+  await page.goto('#/add/en');
+  await page.locator('#add-form input[name="word"]').fill('owl');
+  await page.locator('#add-form button[type=submit]').click();
+  await expect(page.locator('#add-result')).toContainText('Nouveau mot');
+  await page.locator('#suggest').click();
+  await page.locator('[data-pick="chouette"]').click(); // la proposition s'affiche en bouton à toucher
+  await expect(page.locator('#add-result input[name="translation"]')).toHaveValue('chouette');
+  await page.locator('#add-result button[type=submit], #add-result .btn.primary').first().click();
+  await expect(page.locator('#add-result')).toContainText('Ajouté');
+  await page.goto('#/browse/en/mes-mots');
+  await expect(page.locator('#app')).toContainText('owl');
+});
+
+test('test de niveau : une débutante commence à A1, un placement B1 commence à B1', async ({ page }) => {
+  await page.goto('#/lang/en');
+  await page.locator('.placement-card').click();
+  await page.locator('#go').click();
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#dunno:not([disabled])').click();
+    await page.waitForTimeout(1200);
+  }
+  await expect(page.locator('h1')).toContainText('A1');
+  await page.locator('#save').click();
+  await expect(page).toHaveURL(/#\/path\/en/);
+
+  await page.evaluate(() => { const d = JSON.parse(localStorage.getItem('lingua.v1')); d.placement.en.level = 'B1'; localStorage.setItem('lingua.v1', JSON.stringify(d)); });
+  await page.goto('?b1#/lang/en');
+  await expect(page.locator('.path-next')).toContainText('Seuil');
+});
+
+test('choix de la voix : la voix choisie est bien utilisée, même sur Safari', async ({ page }) => {
+  await fakeSpeech(page, { safari: true }); // remplace la voix simulée par une qui imite Safari
+  await page.goto('#/settings');
+  await expect(page.locator('[data-voice="en"] option').first()).toContainText('Serena');
+  for (const [id, name] of [['com.apple.voice.enhanced.en-US.Samantha', 'Samantha (Enhanced)'], ['Karen', 'Karen'], ['com.apple.voice.compact.en-GB.Daniel', 'Daniel']]) {
+    await page.locator('[data-voice="en"]').selectOption(id);
+    await expect.poll(async () => (await said(page)).at(-1)?.voice).toBe(name);
+  }
+  await expect(page.locator('[data-voice="en"] option[value*="Eddy"]')).toContainText('robotique');
+});
