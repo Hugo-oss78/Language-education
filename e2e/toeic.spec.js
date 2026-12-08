@@ -7,7 +7,8 @@ test('examen complet : 50 questions, réponses non écrites aux parties 1–2, r
   await fakeSpeech(page);
   const errors = watchErrors(page);
   await page.goto('#/toeic');
-  await page.locator('a[href="#/toeic/exam"]').click();
+  await expect(page.locator('.toeic-test')).toHaveCount(2);
+  await page.locator('a[href="#/toeic/exam/1"]').click();
   await page.locator('#begin').click();
   await expect(page.locator('.counter')).toHaveText('1/50');
   await expect(page.locator('.toeic-hint')).toBeVisible();
@@ -69,4 +70,31 @@ test('entraînement : correction immédiate et transcription', async ({ page }) 
   await expect(page.locator('.toeic-explain')).toBeVisible();
   await expect(page.locator('.toeic-transcript')).toBeVisible();
   await expect(page.locator('#replay')).toBeVisible();
+});
+
+test('TOEIC blanc n°2 : 50 nouvelles questions, résultat rattaché au bon test', async ({ page }) => {
+  test.setTimeout(120_000);
+  await fakeSpeech(page);
+  const errors = watchErrors(page);
+  await page.goto('#/toeic');
+  await page.locator('a[href="#/toeic/exam/2"]').click();
+  await page.locator('#begin').click();
+  await expect(page.locator('.counter')).toHaveText('1/50');
+  let questions = 0;
+  for (let n = 0; n < 40; n++) {
+    if (/#\/toeic\/result/.test(page.url())) break;
+    if (await page.locator('#start-reading').count()) { await page.locator('#start-reading').click(); continue; }
+    const groups = page.locator('.toeic-choices');
+    const count = await groups.count();
+    for (let i = 0; i < count; i++) await groups.nth(i).locator('.choice').last().click();
+    questions += count;
+    await page.locator('#next').click();
+  }
+  expect(questions).toBe(50);
+  await expect(page.locator('.eyebrow')).toContainText('TOEIC blanc n°2');
+  await expect(page.locator('.toeic-review-item').first()).toBeVisible();
+  await page.goto('#/toeic');
+  await expect(page.locator('.toeic-history li')).toContainText('TOEIC blanc n°2');
+  await expect(page.locator('a[href="#/toeic/exam/2"] .kicker')).toContainText('meilleur score');
+  expect(errors).toEqual([]);
 });

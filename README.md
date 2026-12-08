@@ -41,13 +41,13 @@ Sur la page Anglais, « TOEIC blanc » reprend le **format du TOEIC Listening & 
 | Écoute | 1 photographies, 2 questions-réponses, 3 conversations, 4 exposés |
 | Lecture | 5 phrases à compléter, 6 textes à compléter, 7 compréhension écrite |
 
-Le test est en version réduite : 50 questions originales au lieu de 200.
+Deux tests blancs sont proposés (n°1 et n°2), chacun en version réduite : 50 questions originales au lieu de 200.
 
 - **Test blanc** (environ 35 min) :
   - l'audio est joué une seule fois et, aux parties 1 et 2, les réponses ne sont pas écrites, comme à l'examen ;
   - la lecture est chronométrée (19 min) ;
   - à la fin : un score **estimé** sur 990 avec une fourchette, le niveau CECRL de chaque section, le détail par partie et une correction expliquée en français.
-- **Entraînement par partie** : correction immédiate, réécoute et transcription.
+- **Entraînement par partie** : les questions des deux tests, avec correction immédiate, réécoute et transcription.
 - Les voix alternent plusieurs accents anglais quand l'appareil en a.
 
 Ce ne sont pas les questions officielles : elles appartiennent à ETS et ne sont pas publiques. Le score n'a donc rien d'officiel.

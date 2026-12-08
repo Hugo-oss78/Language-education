@@ -30,9 +30,10 @@ function seeded(seed = 1) {
   };
 }
 
-test('données enfant : 20 mots uniques, images, catégories et missions valides', () => {
-  assert.equal(WORDS.length, 20);
-  assert.equal(new Set(WORDS.map((w) => w.id)).size, 20);
+test('données enfant : 30 mots uniques (2 paliers), images, catégories et missions valides', () => {
+  assert.equal(WORDS.length, 30);
+  assert.equal(new Set(WORDS.map((w) => w.id)).size, 30);
+  assert.deepEqual([1, 2].map((t) => WORDS.filter((w) => w.tier === t).length), [20, 10]);
   for (const w of WORDS) {
     assert.ok(w.word && w.fr && w.a && w.the, w.id);
     assert.ok(CATEGORIES[w.category], `${w.id} : catégorie ${w.category}`);
@@ -40,8 +41,8 @@ test('données enfant : 20 mots uniques, images, catégories et missions valides
     assert.equal(new Set(w.emoji).size, w.emoji.length, `${w.id} : variantes en double`);
   }
   // Deux mots ne partagent jamais la même image principale (sinon « Where is… ? » serait ambigu).
-  assert.equal(new Set(WORDS.map((w) => w.emoji[0])).size, 20);
-  assert.equal(MISSIONS.length, 5);
+  assert.equal(new Set(WORDS.map((w) => w.emoji[0])).size, 30);
+  assert.equal(MISSIONS.length, 8);
   for (const m of MISSIONS) {
     assert.ok(m.say && m.parent && m.title && m.emoji, m.id);
     for (const id of m.words) assert.ok(WORDS.some((w) => w.id === id), `${m.id} : mot inconnu ${id}`);
