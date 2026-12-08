@@ -294,6 +294,12 @@ mark { background: none; color: var(--theme); font-weight: 500; text-shadow: 0 0
 .verdict { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; border-radius: 12px; padding: 7px 14px; margin: 0 0 14px; }
 .verdict.ok { color: var(--good); background: rgb(159 214 139 / 12%); }
 .verdict.ko { color: var(--bad); background: rgb(240 140 108 / 12%); }
+.mine { margin: -4px 0 14px; font-size: 1.05rem; }
+.mine .kicker { display: block; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.mine-text { font-weight: 500; overflow-wrap: anywhere; }
+.mine del { color: var(--bad); text-decoration: line-through 2px; background: rgb(240 140 108 / 14%); border-radius: 4px; padding: 0 1px; }
+.mine ins { color: var(--good); text-decoration: underline 2px; text-underline-offset: 3px; background: rgb(159 214 139 / 14%); border-radius: 4px; padding: 0 1px; }
+.mine .wrong { color: var(--bad); text-decoration: line-through 1px; }
 
 .cloze .sentence { font-size: 1.3rem; line-height: 1.5; margin: 0; }
 .blank {

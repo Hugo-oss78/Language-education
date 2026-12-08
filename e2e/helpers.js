@@ -52,7 +52,7 @@ export function watchErrors(page) {
 }
 
 // Répond à n'importe quel exercice de séance jusqu'à l'écran de fin (ou un nombre d'écrans maximum).
-export async function answerUntilEnd(page, { max = 120, until = '.step-done, .score' } = {}) {
+export async function answerUntilEnd(page, { max = 300, until = '.step-done, .score' } = {}) {
   for (let n = 0; n < max; n++) {
     if (await page.locator(until).count()) return true;
     if (await page.locator('#continue').count()) { await page.locator('#continue').click(); continue; }

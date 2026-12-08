@@ -96,3 +96,39 @@ export function rowsToCards(rows) {
     .filter((r) => r[0] && r[1])
     .map(([fr, term, example = '', note = '']) => ({ fr, term, example, note }));
 }
+
+// Réponse la plus proche de ce qui a été écrit, parmi toutes les formes acceptées.
+export function closestAnswer(input, ...answers) {
+  const given = normalize(input);
+  const refs = answers.filter(Boolean).flatMap(alternatives).filter((r) => normalize(r));
+  if (!refs.length) return '';
+  return refs.reduce((best, r) => (levenshtein(normalize(r), given) < levenshtein(normalize(best), given) ? r : best));
+}
+
+// Différences lettre par lettre entre ce qui a été écrit et la bonne réponse (sans tenir compte des
+// majuscules) : 'same' identique, 'del' lettre en trop ou fausse, 'add' lettre qui manquait.
+export function diffChars(given, target) {
+  const a = [...String(given).trim()];
+  const b = [...String(target).trim()];
+  const eq = (x, y) => x.toLowerCase() === y.toLowerCase();
+  const lcs = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) {
+      lcs[i][j] = eq(a[i], b[j]) ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const ops = [];
+  const push = (type, ch) => {
+    const last = ops[ops.length - 1];
+    if (last?.type === type) last.text += ch; else ops.push({ type, text: ch });
+  };
+  let i = 0, j = 0;
+  while (i < a.length && j < b.length) {
+    if (eq(a[i], b[j])) { push('same', a[i]); i++; j++; }
+    else if (lcs[i + 1][j] >= lcs[i][j + 1]) push('del', a[i++]);
+    else push('add', b[j++]);
+  }
+  while (i < a.length) push('del', a[i++]);
+  while (j < b.length) push('add', b[j++]);
+  return ops;
+}
