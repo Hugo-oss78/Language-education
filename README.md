@@ -116,7 +116,7 @@ Aussi : **Quiz éclair** (10 questions de tous types), mode **Cartes seules** (a
 L’onglet « Méthode » de l’application l’explique en détail, avec les sources :
 
 - **Se tester** plutôt que relire (effet de test : Roediger & Karpicke, 2006).
-- **Espacer** les révisions (Cepeda et al., 2006) : variante de SM-2, l’algorithme d’Anki.
+- **Espacer** les révisions (Cepeda et al., 2006) : algorithme FSRS-6 (Free Spaced Repetition Scheduler, libre), avec ses paramètres par défaut ; les cartes suivies avec l’ancien algorithme (SM-2) sont converties automatiquement.
 - Ces deux techniques sont jugées les plus utiles par la revue de Dunlosky et al. (2013).
 - **Mélanger** les thèmes, **du contexte** partout, **correction immédiate**.
 

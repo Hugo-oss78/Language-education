@@ -17,7 +17,7 @@ function viewMethod() {
     ${pageHead({ eyebrow: 'Comment ça marche', mark: icon('lightbulb'), title: 'La méthode', lede: 'Lingua s’appuie sur les techniques d’apprentissage les mieux étayées par la recherche.' })}
     <section class="principles">
       ${P('target', 'Se tester plutôt que relire', 'Aller chercher une réponse dans sa mémoire la renforce bien plus que relire une liste. Presque tout est donc un exercice, même les nouveaux mots, testés juste après leur découverte.')}
-      ${P('clock', 'Espacer les révisions', 'Chaque mot revient juste avant que tu l’oublies : le lendemain, puis 3 jours, une semaine, un mois… Les mots faciles reviennent de moins en moins, les difficiles plus souvent.')}
+      ${P('clock', 'Espacer les révisions', 'Chaque mot revient juste avant que tu l’oublies : dans 2 jours, puis une semaine, quelques semaines, des mois… L’app estime pour chaque mot ta mémoire et sa difficulté (algorithme libre FSRS) : les mots faciles reviennent de moins en moins, les difficiles plus souvent.')}
       ${P('layers', 'Difficulté progressive', 'Reconnaître un mot (QCM), le retrouver dans une phrase, puis l’écrire ou le comprendre à l’oral. Plus l’effort de rappel est grand, plus le mot s’ancre, tant qu’il reste à ta portée.')}
       ${P('shuffle', 'Mélanger les thèmes', 'La séance du jour alterne les paquets au lieu de les enchaîner : il faut reconnaître le bon mot, pas réciter une liste dans l’ordre.')}
       ${P('quote', 'Toujours du contexte', 'Chaque mot vient avec une phrase d’exemple traduite, et l’audio quand ton appareil a la voix. On retient mieux ce qu’on comprend en situation.')}

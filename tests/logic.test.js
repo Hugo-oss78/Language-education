@@ -1,56 +1,80 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GRADES, newCardState, review, isDue, isNew, isMature, formatDelay } from '../js/srs.js';
+import {
+  GRADES, newCardState, review, isDue, isNew, isMature, formatDelay, migrate, retrievability, intervalFor,
+} from '../js/srs.js';
 import { normalize, checkAnswer, parseCsv, rowsToCards } from '../js/text.js';
 import en from '../data/en.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 0, 1);
 
-test('une nouvelle carte notée « Bien » revient le lendemain, puis dans 3 jours', () => {
-  let s = review(undefined, GRADES.GOOD, NOW);
-  assert.equal(s.interval, 1);
-  assert.equal(s.due, NOW + DAY);
-  s = review(s, GRADES.GOOD, s.due);
-  assert.equal(s.interval, 3);
+test('FSRS : une nouvelle carte « Bien » revient dans 2 jours, « Facile » plus tard, « Difficile » plus tôt', () => {
+  const good = review(undefined, GRADES.GOOD, NOW);
+  assert.equal(good.interval, 2); // stabilité initiale w2 = 2,3 jours
+  assert.equal(good.due, NOW + 2 * DAY);
+  assert.equal(review(undefined, GRADES.EASY, NOW).interval, 8);
+  assert.equal(review(undefined, GRADES.HARD, NOW).interval, 1);
 });
 
-test('les intervalles grandissent avec les bonnes réponses', () => {
+test('FSRS : les intervalles grandissent quand on révise à la date prévue', () => {
   let s = newCardState();
+  let now = NOW;
   const intervals = [];
   for (let i = 0; i < 6; i++) {
-    s = review(s, GRADES.GOOD, NOW);
+    s = review(s, GRADES.GOOD, now);
     intervals.push(s.interval);
+    now = s.due;
   }
   intervals.reduce((a, b) => (assert.ok(b > a, `${b} > ${a}`), b));
   assert.ok(isMature(s));
 });
 
-test('« À revoir » remet la carte dans la séance et baisse la facilité', () => {
+test('FSRS : « À revoir » remet la carte dans la séance, baisse la stabilité et monte la difficulté', () => {
   let s = review(undefined, GRADES.GOOD, NOW);
-  s = review(s, GRADES.GOOD, NOW);
-  const failed = review(s, GRADES.AGAIN, NOW);
+  s = review(s, GRADES.GOOD, s.due);
+  const failed = review(s, GRADES.AGAIN, s.due);
   assert.equal(failed.reps, 0);
   assert.equal(failed.lapses, 1);
-  assert.ok(failed.ease < s.ease);
-  assert.ok(failed.due - NOW < DAY);
-  assert.ok(isDue(failed, NOW + 2 * 60 * 1000));
+  assert.ok(failed.stability < s.stability);
+  assert.ok(failed.difficulty > s.difficulty);
+  assert.ok(failed.due - s.due < DAY);
+  assert.ok(isDue(failed, s.due + 2 * 60 * 1000));
 });
 
-test('« Facile » donne un intervalle plus long que « Bien », « Difficile » plus court', () => {
-  const base = review(review(undefined, GRADES.GOOD, NOW), GRADES.GOOD, NOW);
-  const hard = review(base, GRADES.HARD, NOW).interval;
-  const good = review(base, GRADES.GOOD, NOW).interval;
-  const easy = review(base, GRADES.EASY, NOW).interval;
+test('FSRS : « Facile » > « Bien » > « Difficile » ; difficulté bornée de 1 à 10 ; état d’origine intact', () => {
+  const base = review(undefined, GRADES.GOOD, NOW);
+  const at = base.due;
+  const hard = review(base, GRADES.HARD, at).interval;
+  const good = review(base, GRADES.GOOD, at).interval;
+  const easy = review(base, GRADES.EASY, at).interval;
   assert.ok(hard < good && good < easy, `${hard} < ${good} < ${easy}`);
-});
-
-test('la facilité ne descend jamais sous 1,3 et l’état d’origine est intact', () => {
   let s = newCardState();
   const original = { ...s };
-  for (let i = 0; i < 20; i++) s = review(s, GRADES.AGAIN, NOW);
-  assert.equal(s.ease, 1.3);
+  for (let i = 0; i < 20; i++) s = review(s, GRADES.AGAIN, NOW + i * DAY);
+  assert.ok(s.difficulty <= 10 && s.difficulty >= 1);
   assert.deepEqual(newCardState(), original);
+});
+
+test('FSRS : la probabilité de souvenir vaut 90 % au bout de la stabilité', () => {
+  assert.ok(Math.abs(retrievability(10, 10) - 0.9) < 1e-9);
+  assert.equal(intervalFor(10), 10);
+});
+
+test('FSRS : une carte de l’ancien algorithme est convertie sans changer sa date prévue', () => {
+  const old = { ease: 2.5, interval: 10, reps: 3, lapses: 0, due: NOW + 4 * DAY, seen: true };
+  const m = migrate(old);
+  assert.equal(m.due, old.due);
+  assert.equal(m.stability, 10);
+  assert.equal(m.difficulty, 5);
+  assert.equal(m.last, NOW - 6 * DAY);
+  assert.equal(m.ease, undefined);
+  assert.ok(isMature(migrate({ ...old, interval: 30 })));
+  // Révisée à la date prévue avec « Bien », elle part plus loin qu’avant.
+  assert.ok(review(old, GRADES.GOOD, old.due).interval > 10);
+  // Une carte ratée juste avant la mise à jour reste à revoir tout de suite.
+  const lapsed = migrate({ ease: 1.5, interval: 0, reps: 0, lapses: 2, due: NOW, seen: true });
+  assert.ok(lapsed.difficulty > 8 && isDue(lapsed, NOW));
 });
 
 test('isNew / formatDelay', () => {

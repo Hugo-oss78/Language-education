@@ -120,3 +120,26 @@ test('choix de la voix : la voix choisie est bien utilisée, même sur Safari', 
   }
   await expect(page.locator('[data-voice="en"] option[value*="Eddy"]')).toContainText('robotique');
 });
+
+test('FSRS : une progression de l’ancien algorithme se convertit sans erreur', async ({ page }) => {
+  const errors = watchErrors(page);
+  await seedStorage(page, 'lingua.v1', { settings: { newPerDay: 4 } });
+  await page.goto('#/session/es/saludos?learn=1');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  // On remet la progression au format de l'ancien algorithme (SM-2), avec des cartes à revoir.
+  await page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem('lingua.v1'));
+    for (const id of Object.keys(data.progress)) {
+      data.progress[id] = { ease: 2.5, interval: 5, reps: 2, lapses: 0, due: Date.now() - 1000, seen: true };
+    }
+    localStorage.setItem('lingua.v1', JSON.stringify(data));
+  });
+  await page.goto('#/stats');
+  await expect(page.locator('.tiles')).toBeVisible();
+  await page.goto('#/session/es/saludos');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lingua.v1')).progress);
+  const states = Object.values(stored);
+  expect(states.some((s) => s.stability > 0 && s.difficulty >= 1 && s.ease === undefined)).toBe(true);
+  expect(errors).toEqual([]);
+});
