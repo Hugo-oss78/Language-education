@@ -5,6 +5,7 @@ import { unitsFrom } from '../placement.js';
 import { isNew } from '../srs.js';
 import { save, store } from '../storage.js';
 import { parseCsv, rowsToCards } from '../text.js';
+import { loadStories } from './read.js';
 import {
   app, banner, counts, esc, go, interleave, loadLanguage, loadPath, newLeftToday, OWN_DECK,
   pageHead, pct, plural, progressBar, render, setActiveTab, setTheme, startLevel, stateOf,
@@ -19,6 +20,7 @@ async function viewLanguage(code) {
   if (!lang) return go('#/');
   setTheme(lang.hue);
   const { decks, dialogues } = await loadLanguage(code);
+  const stories = await loadStories(code);
   const all = counts(decks.flatMap((d) => d.cards));
   // Mots choisis (ajoutés ou mis en avant) : en plus du quota quotidien.
   const chosen = decks.flatMap((d) => d.cards).filter((c) => (c.deckId === OWN_DECK || store.boosted[c.id]) && isNew(stateOf(c))).length;
@@ -115,19 +117,12 @@ async function viewLanguage(code) {
     ${scriptDecks.length ? `
       <h2 class="section-title level-title"><span class="level">ABC</span> Alphabet</h2>
       <section class="deck-grid">${scriptDecks.map(deckTile).join('')}</section>` : ''}
-    ${dialogues.length ? `
-      <h2 class="section-title level-title"><span class="level alt">${icon('headphones')}</span> Lire & écouter</h2>
-      <section class="dialogue-list">
-        ${dialogues.map((d) => {
-          const done = store.dialogues[`${code}:${d.id}`];
-          return `
-          <a class="dialogue-card glass" href="#/dialogue/${code}/${d.id}" style="--rim:${d.hue};--hue:${d.hue}">
-            <span class="orb">${icon(d.icon)}</span>
-            <span class="hero-body"><strong>${esc(d.title)}</strong><span class="muted small">${d.level} · ${esc(d.context)}</span></span>
-            ${done ? `<span class="badge ${done.best === 100 ? 'due' : ''}">${done.best}%</span>` : `<span class="badge">Nouveau</span>`}
-          </a>`;
-        }).join('')}
-      </section>` : ''}
+    <h2 class="section-title level-title"><span class="level alt">${icon('headphones')}</span> Lire & écouter</h2>
+    <a class="add-word glass" href="#/read/${code}" id="read-link" style="--rim:${lang.hue}">
+      <span class="orb" style="--hue:${lang.hue}">${icon('book')}</span>
+      <span class="hero-body"><strong>Histoires et dialogues</strong><span class="muted small">${[stories.length ? plural(stories.length, 'histoire') : '', plural(dialogues.length, 'dialogue')].filter(Boolean).join(' · ')} · lire, écouter, comprendre</span></span>
+      ${icon('arrow')}
+    </a>
     ${byLevel.map(({ lv, decks: list }) => `
       <h2 class="section-title level-title"><span class="level">${lv}</span> ${LEVEL_NAMES[lv] || ''}</h2>
       <section class="deck-grid">${list.map(deckTile).join('')}</section>`).join('')}
