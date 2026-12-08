@@ -106,6 +106,8 @@ La séance du jour mélange révisions et nouveaux mots. Chaque mot suit une **d
 
 Les **phrases** se remettent dans l’ordre, s’écrivent et se **répètent à voix haute** (« À toi de le dire »).
 
+**Sauvegarde complète** (Réglages) : un seul fichier JSON réunit tous les profils et leur progression, les TOEIC blancs, le Mode Enfant et les voix choisies ; « Restaurer » le remet sur un autre appareil (les anciennes sauvegardes d’un seul profil restent importables). L’accueil rappelle de sauvegarder quand au moins 20 mots ont été vus et qu’aucune sauvegarde n’a été faite depuis 30 jours (« Plus tard » repousse d’une semaine).
+
 **Mots qui coincent** (page d’une langue, dès qu’il y en a) : une séance ciblée sur les mots déjà vus mais oubliés plusieurs fois ou jugés difficiles par FSRS (15 au plus, les plus coriaces d’abord).
 
 **Lire & écouter** (page d’une langue) : une partie dédiée qui regroupe les **histoires graduées** (A1 à B2 ; anglais, espagnol, indonésien) et les **dialogues**. Dans une histoire, toucher une phrase la fait lire, la traduction s’affiche à la demande, les mots utiles s’ajoutent à « Mes mots » d’un appui, et trois questions vérifient la compréhension.

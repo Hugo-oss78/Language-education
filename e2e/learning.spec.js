@@ -1,4 +1,5 @@
 // Parcours d'apprentissage du mode adulte : séance, étape, dialogue, ajout de mot, test de niveau.
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { fakeSpeech, watchErrors, answerUntilEnd, seedStorage, said } from './helpers.js';
 
@@ -274,5 +275,44 @@ test('mots qui coincent : séance ciblée sur les mots souvent oubliés', async 
   await expect(page.locator('.kind-chip')).toContainText('Mots qui coincent');
   await expect(page.locator('.session-head')).toContainText(`/${Math.min(n, 15)}`);
   expect(await answerUntilEnd(page)).toBeTruthy();
+  expect(errors).toEqual([]);
+});
+
+test('sauvegarde complète : rappel sur l’accueil, fichier unique, restauration sur un autre appareil', async ({ page, browser }) => {
+  const errors = watchErrors(page);
+  // 25 mots vus, jamais sauvegardé, un 2e profil et des données du Mode Enfant.
+  await page.addInitScript(() => {
+    if (localStorage.getItem('lingua.v1')) return;
+    const progress = {};
+    for (let i = 0; i < 25; i++) progress[`en:x:${i}`] = { seen: true, reps: 1, lapses: 0, due: Date.now() + 864e5, stability: 2, difficulty: 5, interval: 2 };
+    localStorage.setItem('lingua.v1', JSON.stringify({ progress }));
+    localStorage.setItem('lingua.profiles', JSON.stringify({ active: 'main', list: [{ id: 'main', name: 'Moi', hue: '#e3b35a' }, { id: 'p1', name: 'Marion', hue: '#7fb6d9' }] }));
+    localStorage.setItem('lingua.v1.p1', JSON.stringify({ progress: { 'es:y:1': { seen: true } } }));
+    localStorage.setItem('lingua.kids.v1', JSON.stringify({ version: 2, profiles: [] }));
+  });
+  await page.goto('#/');
+  await expect(page.locator('#backup-reminder')).toBeVisible();
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#backup-now').click()]);
+  await expect(page.locator('#backup-reminder')).toHaveCount(0);
+  const file = await download.path();
+  const saved = JSON.parse(readFileSync(file, 'utf8'));
+  expect(Object.keys(saved.keys)).toEqual(expect.arrayContaining(['lingua.v1', 'lingua.v1.p1', 'lingua.profiles', 'lingua.kids.v1']));
+  // Plus de rappel après la sauvegarde ; la date s'affiche dans les réglages.
+  await page.reload();
+  await expect(page.locator('#backup-reminder')).toHaveCount(0);
+  await page.goto('#/settings');
+  await expect(page.locator('#last-backup')).toContainText('Dernière sauvegarde');
+  // Autre « appareil » vide : on restaure le fichier, tout revient (profils compris).
+  const base = page.url().split('#')[0];
+  const otherCtx = await browser.newContext();
+  const other = await otherCtx.newPage();
+  other.on('dialog', (d) => d.accept());
+  await other.goto(`${base}#/settings`);
+  await other.locator('#import').setInputFiles(file);
+  await other.waitForURL(/#\/$/);
+  await expect(other.locator('#profile-chip')).toContainText('Moi');
+  const restored = await other.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lingua.')).sort());
+  expect(restored).toEqual(expect.arrayContaining(['lingua.v1', 'lingua.v1.p1', 'lingua.profiles', 'lingua.kids.v1']));
+  await otherCtx.close();
   expect(errors).toEqual([]);
 });
