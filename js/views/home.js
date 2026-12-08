@@ -1,7 +1,8 @@
 import { LANGUAGES } from '../../data/languages.js';
 import { flag, icon } from '../icons.js';
+import { backupDue, downloadBackup, lastBackup, snoozeReminder } from '../backup.js';
 import { activeProfile, profiles } from '../profiles.js';
-import { store, streak } from '../storage.js';
+import { store, streak, today } from '../storage.js';
 import {
   banner, counts, DEFAULT_HUE, esc, interleave, langAttrs, loadLanguage, newLeftToday, pageHead, pct,
   plural, progressBar, render, setActiveTab, setTheme,
@@ -18,6 +19,7 @@ async function viewHome() {
   }));
   const s = streak();
   const me = activeProfile();
+  const seenCount = Object.values(store.progress).filter((st) => st?.seen).length;
   const last = rows.find((r) => r.l.code === store.settings.lastLang);
 
   render(`
@@ -30,6 +32,13 @@ async function viewHome() {
       lede: 'Un mot à la fois, un peu plus loin chaque jour.',
       saved: s ? `<b class="gold">${plural(s, 'jour')} d’affilée</b> · sauvegardé sur cet appareil` : 'Sauvegardé sur cet appareil',
     })}
+    ${backupDue(seenCount) ? `
+      <div class="notice glass backup-reminder" id="backup-reminder">
+        ${icon('lightbulb')}
+        <span><b>Pense à sauvegarder.</b> ${lastBackup() ? 'Ta dernière sauvegarde date de plus d’un mois.' : 'Ta progression n’existe que sur cet appareil.'}
+          Un fichier suffit pour tout retrouver si tu changes de téléphone.
+          <span class="btn-row"><button type="button" class="btn small primary" id="backup-now">Sauvegarder</button><button type="button" class="btn small" id="backup-later">Plus tard</button></span></span>
+      </div>` : ''}
     ${profiles().length > 1 ? `
       <a class="profile-chip glass" href="#/profiles" id="profile-chip" style="--hue:${me.hue}">
         <span class="avatar small">${esc([...me.name][0]?.toUpperCase() || '?')}</span>
@@ -78,6 +87,14 @@ async function viewHome() {
       ${icon('arrow')}
     </a>
   `);
+  document.getElementById('backup-now')?.addEventListener('click', () => {
+    downloadBackup(today());
+    document.getElementById('backup-reminder')?.remove();
+  });
+  document.getElementById('backup-later')?.addEventListener('click', () => {
+    snoozeReminder(7);
+    document.getElementById('backup-reminder')?.remove();
+  });
 }
 
 export {

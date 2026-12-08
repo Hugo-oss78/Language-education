@@ -1,7 +1,8 @@
 import { getLanguage, LANGUAGES } from '../../data/languages.js';
 import { flag, icon } from '../icons.js';
 import { activeProfile, profiles } from '../profiles.js';
-import { exportJson, importJson, resetAll, save, store, today } from '../storage.js';
+import { downloadBackup, isFullBackup, lastBackup, restoreFull } from '../backup.js';
+import { importJson, resetAll, save, store, today } from '../storage.js';
 import { rankVoices, savedVoiceId, saveVoiceId, voiceId, voiceLabel } from '../voices.js';
 import { app, banner, esc, interleave, pageHead, render, setActiveTab, setTheme, toast } from '../ui/core.js';
 import { getVoices, Recognition, speak, voiceFor } from '../ui/speech.js';
@@ -70,11 +71,14 @@ function viewSettings() {
       Elle apparaîtra ensuite dans la liste ci-dessus. Sur Android, les voix se gèrent dans les réglages de « Synthèse vocale ».</p>
 
     <h2 class="section-title">Sauvegarde</h2>
-    <p class="muted small">Ta progression est enregistrée uniquement sur cet appareil. Exporte-la pour la garder ou la transférer.</p>
+    <p class="muted small">Tout est enregistré uniquement sur cet appareil. La sauvegarde complète réunit dans un seul fichier
+      tous les profils et leur progression, les TOEIC blancs, le Mode Enfant et les voix choisies.
+      Garde-la à l’abri (Fichiers, iCloud, e-mail…) pour tout retrouver sur un autre appareil.</p>
+    <p class="small" id="last-backup">${lastBackup() ? `${icon('check')} Dernière sauvegarde : ${new Date(lastBackup()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}` : `${icon('lightbulb')} Aucune sauvegarde pour l’instant.`}</p>
     <div class="btn-row">
-      <button class="btn" id="export">Exporter</button>
-      <label class="btn">Importer<input type="file" id="import" accept="application/json,.json" hidden></label>
-      <button class="btn danger" id="reset">Tout effacer</button>
+      <button class="btn primary" id="export">${icon('check')} Sauvegarder tout</button>
+      <label class="btn">Restaurer<input type="file" id="import" accept="application/json,.json" hidden></label>
+      <button class="btn danger" id="reset">Effacer ce profil</button>
     </div>
     <p class="muted small about">Lingua · tes données restent sur ton appareil (sauf l’audio, si tu actives la reconnaissance vocale).</p>
   `);
@@ -107,28 +111,36 @@ function viewSettings() {
   app.querySelectorAll('[data-try]').forEach((b) => b.addEventListener('click', () => speak(SAMPLES[b.dataset.try] || '', b.dataset.try)));
 
   app.querySelector('#export').addEventListener('click', () => {
-    const blob = new Blob([exportJson()], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `lingua-sauvegarde-${today()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadBackup(today());
+    toast('Sauvegarde complète téléchargée');
+    viewSettings();
   });
 
+  // Restaurer : une sauvegarde complète remplace tout (après confirmation) ;
+  // une ancienne sauvegarde (un seul profil) remplace la progression du profil en cours.
   app.querySelector('#import').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
     try {
-      importJson(await file.text());
-      toast('Sauvegarde importée');
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (isFullBackup(parsed)) {
+        if (!confirm('Remplacer toutes les données de cet appareil (profils, Mode Enfant, TOEIC) par celles de la sauvegarde ?')) return;
+        restoreFull(parsed);
+        location.hash = '#/';
+        location.reload();
+        return;
+      }
+      importJson(text);
+      toast('Sauvegarde importée dans ce profil');
       viewSettings();
     } catch (err) {
-      toast(`Import impossible : ${err.message}`);
+      toast(`Import impossible : ${err instanceof SyntaxError ? 'fichier illisible' : err.message}`);
     }
   });
 
   app.querySelector('#reset').addEventListener('click', () => {
-    if (!confirm('Effacer toute la progression, les réglages et les paquets perso ?')) return;
+    if (!confirm(`Effacer la progression, les réglages et les mots perso du profil « ${me.name} » ?`)) return;
     resetAll();
     toast('Tout a été effacé');
     viewSettings();
