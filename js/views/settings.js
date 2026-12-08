@@ -1,5 +1,6 @@
 import { getLanguage, LANGUAGES } from '../../data/languages.js';
 import { flag, icon } from '../icons.js';
+import { activeProfile, profiles } from '../profiles.js';
 import { exportJson, importJson, resetAll, save, store, today } from '../storage.js';
 import { rankVoices, savedVoiceId, saveVoiceId, voiceId, voiceLabel } from '../voices.js';
 import { app, banner, esc, interleave, pageHead, render, setActiveTab, setTheme, toast } from '../ui/core.js';
@@ -16,9 +17,15 @@ function viewSettings() {
   setActiveTab('settings');
   setTheme('#82d0c0');
   const s = store.settings;
+  const me = activeProfile();
   render(`
     ${banner(interleave(LANGUAGES.map((l) => l.code), [{ icon: 'sliders', hue: '#82d0c0' }, { icon: 'headphones', hue: '#c79bf2' }]))}
     ${pageHead({ eyebrow: 'Carnet de langues', mark: icon('sliders'), title: 'Réglages', lede: 'Adapte les séances à ton rythme.' })}
+    <a class="add-word glass" href="#/profiles" id="profiles-link" style="--rim:${me.hue}">
+      <span class="orb" style="--hue:${me.hue}">${icon('users')}</span>
+      <span class="hero-body"><strong>Profil : ${esc(me.name)}</strong><span class="muted small">${profiles().length > 1 ? `${profiles().length} profils sur cet appareil · changer ou en ajouter` : 'Ajouter un profil pour une autre personne'}</span></span>
+      ${icon('arrow')}
+    </a>
     <form id="settings" class="settings glass">
       <fieldset>
         <legend>Type d’exercices</legend>

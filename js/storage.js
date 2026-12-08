@@ -1,6 +1,9 @@
 // Sauvegarde locale (sur l'appareil) de la progression, des réglages et des paquets perso.
 
-const KEY = 'lingua.v1';
+import { dataKey } from './profiles.js';
+
+// Chaque profil adulte a sa propre sauvegarde (voir profiles.js).
+const KEY = dataKey('lingua.v1');
 
 const DEFAULTS = {
   progress: {}, // id de carte -> état SRS

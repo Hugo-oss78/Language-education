@@ -1,6 +1,6 @@
 // Service worker : permet d'utiliser l'application hors ligne.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'lingua-v31';
+const VERSION = 'lingua-v32';
 const FILES = [
   './',
   'index.html',
@@ -22,6 +22,8 @@ const FILES = [
   'js/views/method.js',
   'js/views/settings.js',
   'js/views/read.js',
+  'js/views/profiles.js',
+  'js/profiles.js',
   'js/srs.js',
   'js/text.js',
   'js/storage.js',
