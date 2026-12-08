@@ -212,3 +212,41 @@ test('lire & écouter : une histoire, sa traduction, un mot ajouté et les quest
   await expect(page.locator('#stories .badge').first()).toContainText('100%');
   expect(errors).toEqual([]);
 });
+
+test('profils adultes : chacun sa progression sur le même appareil', async ({ page }) => {
+  const errors = watchErrors(page);
+  page.on('dialog', (d) => d.accept());
+  await seedStorage(page, 'lingua.v1', { settings: { newPerDay: 4 } });
+  // Le profil d'origine apprend quelques mots.
+  await page.goto('#/session/es/saludos?learn=1');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  const mine = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('lingua.v1')).progress).length);
+  expect(mine).toBeGreaterThan(0);
+  // Ajout de Marion depuis les réglages, puis passage sur son profil.
+  await page.goto('#/settings');
+  await page.locator('#profiles-link').click();
+  await page.locator('#add-profile input').fill('Marion');
+  await page.locator('#add-profile button').click();
+  await expect(page.locator('.profile-card')).toHaveCount(2);
+  await page.locator('[data-use]').click();
+  await page.waitForURL(/#\/$/);
+  await expect(page.locator('#profile-chip')).toContainText('Marion');
+  // Marion commence de zéro ; ses réponses vont dans sa propre sauvegarde.
+  await page.goto('#/session/es/saludos?learn=1');
+  expect(await answerUntilEnd(page)).toBeTruthy();
+  const keys = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lingua.v1')));
+  expect(keys.length).toBe(2);
+  const before = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('lingua.v1')).progress).length);
+  expect(before).toBe(mine);
+  // Retour au profil d'origine : sa progression est intacte, puis suppression de Marion.
+  await page.goto('#/profiles');
+  await page.locator('[data-use]').click();
+  await page.waitForURL(/#\/$/);
+  await expect(page.locator('#profile-chip')).toContainText('Moi');
+  await page.goto('#/profiles');
+  await page.locator('[data-remove]').click();
+  await expect(page.locator('.profile-card')).toHaveCount(1);
+  const left = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('lingua.v1')));
+  expect(left).toEqual(['lingua.v1']);
+  expect(errors).toEqual([]);
+});

@@ -692,3 +692,17 @@ button.chip-btn[aria-pressed="true"] { color: var(--gold); box-shadow: inset 0 0
 .glossary .speak { grid-area: speak; }
 .glossary .add-g { grid-area: add; }
 @media (hover: hover) { .story .sent:hover { background: rgb(255 255 255 / 6%); } }
+
+/* Profils adultes */
+.profile-list { display: grid; gap: 12px; margin-top: 8px; }
+.profile-card { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "av body cta" "av actions actions"; align-items: center; gap: 4px 12px; padding: 14px 16px; }
+.profile-card .avatar { grid-area: av; }
+.profile-card .hero-body { grid-area: body; min-width: 0; }
+.profile-card .badge, .profile-card [data-use] { grid-area: cta; }
+.profile-card .profile-actions { grid-area: actions; display: flex; gap: 6px; justify-content: flex-end; }
+.profile-card.active { box-shadow: 0 0 0 1px var(--hue) inset; }
+.avatar { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; font-weight: 700; font-size: 1.2rem; color: #10161a; background: var(--hue, var(--gold)); }
+.avatar.small { width: 28px; height: 28px; font-size: 0.9rem; }
+.profile-chip { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border-radius: 999px; margin: 0 0 14px; color: inherit; text-decoration: none; }
+#add-profile { margin-top: 16px; }
+.profile-card .btn.small { padding: 8px 14px; min-height: 0; font-size: 0.9rem; }

@@ -1,8 +1,9 @@
 import { LANGUAGES } from '../../data/languages.js';
 import { flag, icon } from '../icons.js';
+import { activeProfile, profiles } from '../profiles.js';
 import { store, streak } from '../storage.js';
 import {
-  banner, counts, DEFAULT_HUE, interleave, langAttrs, loadLanguage, newLeftToday, pageHead, pct,
+  banner, counts, DEFAULT_HUE, esc, interleave, langAttrs, loadLanguage, newLeftToday, pageHead, pct,
   plural, progressBar, render, setActiveTab, setTheme,
 } from '../ui/core.js';
 
@@ -16,6 +17,7 @@ async function viewHome() {
     return { l, c: counts(decks.flatMap((d) => d.cards)) };
   }));
   const s = streak();
+  const me = activeProfile();
   const last = rows.find((r) => r.l.code === store.settings.lastLang);
 
   render(`
@@ -28,6 +30,12 @@ async function viewHome() {
       lede: 'Un mot à la fois, un peu plus loin chaque jour.',
       saved: s ? `<b class="gold">${plural(s, 'jour')} d’affilée</b> · sauvegardé sur cet appareil` : 'Sauvegardé sur cet appareil',
     })}
+    ${profiles().length > 1 ? `
+      <a class="profile-chip glass" href="#/profiles" id="profile-chip" style="--hue:${me.hue}">
+        <span class="avatar small">${esc([...me.name][0]?.toUpperCase() || '?')}</span>
+        <span>Profil : <b>${esc(me.name)}</b></span>
+        <span class="muted small">changer</span>
+      </a>` : ''}
     ${last ? `
       <a class="hero glass" href="#/session/${last.l.code}/all" style="--rim:var(--gold)">
         <span class="lang-flag">${flag(last.l.code)}</span>

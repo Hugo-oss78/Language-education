@@ -7,8 +7,9 @@ import {
 } from './engine.js';
 import { icon, flag } from '../icons.js';
 import { rankVoices, isNovelty, savedVoiceId, voiceId } from '../voices.js';
+import { dataKey } from '../profiles.js';
 
-const KEY = 'lingua.toeic.v1';
+const KEY = dataKey('lingua.toeic.v1'); // propre à chaque profil adulte
 const HUE = '#7fb6d9';
 const TEST = test1;
 const QUESTIONS = flatten(TEST);
