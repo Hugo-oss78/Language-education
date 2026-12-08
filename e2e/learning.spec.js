@@ -43,6 +43,7 @@ test('écoute : le texte entendu s’affiche ; « J’avais raison » s’annule
       } else if (!override && await page.locator('input[name="guess"]').count()) {
         await page.locator('input[name="guess"]').fill('n’importe quoi');
         await page.locator('input[name="guess"]').press('Enter');
+        await expect(page.locator('.mine')).toContainText('n’importe quoi');
         const btn = page.locator('#override');
         await btn.dblclick();
         await expect(page.locator('.verdict')).toContainText('Compté comme juste');
@@ -50,7 +51,7 @@ test('écoute : le texte entendu s’affiche ; « J’avais raison » s’annule
         await expect(page.locator('#continue')).toBeVisible();
         await page.waitForTimeout(700);
         await btn.click();
-        await expect(page.locator('.verdict')).toContainText('Ta réponse');
+        await expect(page.locator('.verdict')).toContainText('Pas tout à fait');
         override = true;
       } else {
         const choice = page.locator('.choice:not([disabled])').first();

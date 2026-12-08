@@ -93,3 +93,13 @@ test('les paquets d’anglais sont bien formés', () => {
     }
   }
 });
+
+test('diffChars : lettres en trop et manquantes', async () => {
+  const { diffChars, closestAnswer } = await import('../js/text.js');
+  assert.deepEqual(diffChars('by the wey', 'by the way'), [
+    { type: 'same', text: 'by the w' }, { type: 'del', text: 'e' }, { type: 'add', text: 'a' }, { type: 'same', text: 'y' },
+  ]);
+  assert.deepEqual(diffChars('By the way', 'by the way'), [{ type: 'same', text: 'By the way' }]);
+  assert.deepEqual(diffChars('bonjor', 'bonjour'), [{ type: 'same', text: 'bonjo' }, { type: 'add', text: 'u' }, { type: 'same', text: 'r' }]);
+  assert.equal(closestAnswer('hullo', 'hi / hello'), 'hello');
+});

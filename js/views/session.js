@@ -8,7 +8,7 @@ import { stepAfter } from '../path.js';
 import { orderFresh } from '../placement.js';
 import { GRADES, isDue, isNew, previewIntervals, review } from '../srs.js';
 import { logReview, save, store, streak } from '../storage.js';
-import { alternatives, gradeTyped, normalize } from '../text.js';
+import { alternatives, closestAnswer, diffChars, gradeTyped, normalize } from '../text.js';
 import {
   app, banner, counts, esc, exampleHtml, go, interleave, langAttrs, loadLanguage, loadPath,
   newLeftToday, onLeave, OWN_DECK, pct, plural, progressBar, render, setActiveTab, setTheme,
@@ -183,13 +183,25 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
   }
 
   // Correction immédiate, puis « Continuer ».
-  function showResult(card, { ok, close = false, given }) {
+  // Ce que l'on a écrit, avec les lettres en trop (barrées) et celles qui manquaient (soulignées).
+  function mineHtml(given, target, ok) {
+    if (given === undefined || !String(given).trim()) return '';
+    const ops = ok && target ? diffChars(given, target) : null;
+    if (ok && ops.every((o) => o.type === 'same')) return '';
+    const body = ops
+      ? ops.map((o) => (o.type === 'same' ? esc(o.text) : o.type === 'del' ? `<del>${esc(o.text)}</del>` : `<ins>${esc(o.text)}</ins>`)).join('')
+      : `<span class="wrong">${esc(given)}</span>`;
+    return `<p class="mine"><span class="kicker">Tu as écrit</span> <span class="mine-text" ${ops ? langAttrs(lang) : ''}>${body}</span></p>`;
+  }
+
+  function showResult(card, { ok, close = false, given, target, hinted = false }) {
+    const okText = close && !hinted ? 'Presque ! Attention à l’orthographe' : close ? 'Bonne réponse, avec un indice' : 'Bonne réponse';
     const verdict = ok
-      ? `<p class="verdict ok">${icon('check')} ${close ? 'Presque ! Attention à l’orthographe' : 'Bonne réponse'}</p>`
-      : `<p class="verdict ko">${icon('x')} ${given !== undefined ? `Ta réponse : « ${esc(given)} »` : 'Pas tout à fait'}</p>`;
+      ? `<p class="verdict ok">${icon('check')} ${okText}</p>`
+      : `<p class="verdict ko">${icon('x')} Pas tout à fait</p>`;
     const zone = document.createElement('div');
     zone.className = 'result';
-    zone.innerHTML = verdict + answerBlock(card);
+    zone.innerHTML = verdict + mineHtml(given, target, ok) + answerBlock(card);
     $('.exercise').append(zone);
     $('.exercise').classList.add(ok ? 'is-ok' : 'is-ko');
     bindSpeak(zone, code);
@@ -214,7 +226,7 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
       const counted = grade !== initial;
       grade = counted ? initial : GRADES.GOOD;
       zone.querySelector('.verdict').outerHTML = counted
-        ? `<p class="verdict ko">${icon('x')} Ta réponse : « ${esc(given)} »</p>`
+        ? `<p class="verdict ko">${icon('x')} Pas tout à fait</p>`
         : `<p class="verdict ok">${icon('check')} Compté comme juste</p>`;
       e.currentTarget.textContent = counted ? 'J’avais raison (synonyme)' : 'Annuler : compter comme faux';
     });
@@ -274,7 +286,13 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
       form.remove();
       $('#hint')?.remove();
       // Un indice utilisé plafonne la note à « Difficile ».
-      showResult(card, { ok: res !== 'wrong', close: res === 'close' || (hinted && res === 'exact'), given });
+      showResult(card, {
+        ok: res !== 'wrong',
+        close: res === 'close' || (hinted && res === 'exact'),
+        hinted: hinted && res === 'exact',
+        given,
+        target: closestAnswer(given, ...answers),
+      });
     });
   }
 
