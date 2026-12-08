@@ -127,3 +127,18 @@ test('diffChars : lettres en trop et manquantes', async () => {
   assert.deepEqual(diffChars('bonjor', 'bonjour'), [{ type: 'same', text: 'bonjo' }, { type: 'add', text: 'u' }, { type: 'same', text: 'r' }]);
   assert.equal(closestAnswer('hullo', 'hi / hello'), 'hello');
 });
+
+test('mots qui coincent : oubliés plusieurs fois ou difficiles, classés du plus coriace', async () => {
+  const { isStuck, struggleScore } = await import('../js/srs.js');
+  assert.equal(isStuck(undefined), false);
+  let easy = review(undefined, GRADES.GOOD, NOW);
+  easy = review(easy, GRADES.GOOD, easy.due);
+  assert.equal(isStuck(easy), false);
+  // Ratée à répétition : elle coince.
+  let hard = review(undefined, GRADES.GOOD, NOW);
+  for (let i = 1; i <= 3; i++) hard = review(review(hard, GRADES.AGAIN, NOW + i * DAY), GRADES.GOOD, NOW + i * DAY + 120000);
+  assert.ok(hard.lapses >= 2 && isStuck(hard));
+  assert.ok(struggleScore(hard) > struggleScore(easy));
+  // Ancienne carte SM-2 avec une facilité très basse : difficile, donc elle coince aussi.
+  assert.ok(isStuck({ ease: 1.3, interval: 2, reps: 1, lapses: 0, due: NOW, seen: true }));
+});

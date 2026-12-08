@@ -144,3 +144,19 @@ export function formatDelay(ms) {
 export function isMature(state) {
   return !isNew(state) && state.interval >= 21;
 }
+
+// Mots « qui coincent » : déjà vus, mais oubliés plusieurs fois ou jugés difficiles par FSRS.
+// Le score sert à les classer, du plus coriace au moins coriace.
+export function struggleScore(state) {
+  const s = migrate(state);
+  if (isNew(s)) return 0;
+  return (s.lapses || 0) * 2 + (s.difficulty || 0);
+}
+
+export function isStuck(state) {
+  const s = migrate(state);
+  if (isNew(s)) return false;
+  const lapses = s.lapses || 0;
+  const d = s.difficulty || 0;
+  return lapses >= 2 || d >= 7 || (lapses >= 1 && d >= 6);
+}
