@@ -65,8 +65,9 @@ function say(text, onend) {
   try {
     if (!('speechSynthesis' in window)) throw new Error('pas de synthèse vocale');
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = ttsCode();
-    const v = voiceFor(u.lang);
+    const v = voiceFor(ttsCode());
+    // Safari (iPhone) ignore la voix si la langue indiquée ne correspond pas exactement à la sienne.
+    u.lang = v?.lang || ttsCode();
     if (v) u.voice = v;
     u.rate = 0.8;
     u.pitch = 1.15;

@@ -15,7 +15,7 @@ import {
   exportJson, importJson, resetAll,
 } from './storage.js';
 import { isLocked as kidsLocked } from './kids/store.js';
-import { pickVoice, rankVoices, voiceLabel, savedVoiceId, saveVoiceId } from './voices.js';
+import { pickVoice, rankVoices, voiceLabel, savedVoiceId, saveVoiceId, voiceId } from './voices.js';
 import {
   placementLevels, levelQuestions, nextAfter, unitsFrom, orderFresh, PER_LEVEL,
 } from './placement.js';
@@ -255,7 +255,8 @@ function speak(text, code, onend) {
   // Un souci audio ne doit jamais bloquer un exercice.
   try {
     const utter = new SpeechSynthesisUtterance(alternatives(text)[0].replace(/…/g, ''));
-    utter.lang = getLanguage(code)?.tts || code;
+    // Safari (iPhone) ignore la voix choisie si la langue indiquée ne correspond pas exactement à la sienne.
+    utter.lang = voice?.lang || getLanguage(code)?.tts || code;
     if (voice) utter.voice = voice;
     utter.rate = 0.92;
     if (onend) utter.onend = utter.onerror = onend;
@@ -1795,7 +1796,7 @@ function viewSettings() {
           <label class="voice-pick"><span>${l.name}</span>
             <select data-voice="${l.code}" aria-label="Voix pour ${l.name.toLowerCase()}">
               <option value="">Automatique · ${esc(voiceLabel(ranked[0]))}</option>
-              ${ranked.map((v) => `<option value="${esc(v.voiceURI)}" ${chosen === v.voiceURI ? 'selected' : ''}>${esc(voiceLabel(v))}</option>`).join('')}
+              ${ranked.map((v) => `<option value="${esc(voiceId(v))}" ${chosen === voiceId(v) ? 'selected' : ''}>${esc(voiceLabel(v))}</option>`).join('')}
             </select>
           </label>
           <button type="button" class="icon-btn" data-try="${l.code}" aria-label="Écouter la voix ${l.name.toLowerCase()}">${icon('speaker')}</button>
@@ -1837,6 +1838,8 @@ function viewSettings() {
   };
   app.querySelectorAll('[data-voice]').forEach((sel) => sel.addEventListener('change', () => {
     saveVoiceId(sel.dataset.voice, sel.value || null);
+    const v = voiceFor(sel.dataset.voice);
+    toast(`Voix ${getLanguage(sel.dataset.voice).name.toLowerCase()} : ${v ? v.name : 'aucune'}`);
     speak(SAMPLES[sel.dataset.voice] || '', sel.dataset.voice);
   }));
   app.querySelectorAll('[data-try]').forEach((b) => b.addEventListener('click', () => speak(SAMPLES[b.dataset.try] || '', b.dataset.try)));

@@ -59,6 +59,11 @@ export function voiceLabel(v) {
   return `${name.replace(/\s*\(.*\)\s*$/, '')} · ${v.lang}${tag ? ` · ${tag}` : ''}`;
 }
 
+// Identifiant d'une voix : voiceURI, ou son nom si le navigateur n'en donne pas.
+export function voiceId(v) {
+  return v ? v.voiceURI || v.name : '';
+}
+
 function readSaved() {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 }
@@ -77,5 +82,5 @@ export function saveVoiceId(code, id) {
 export function pickVoice(list, tts, code) {
   const ranked = rankVoices(list, tts);
   const id = code ? savedVoiceId(code) : null;
-  return (id && ranked.find((v) => v.voiceURI === id || v.name === id)) || ranked[0] || null;
+  return (id && ranked.find((v) => voiceId(v) === id || v.name === id)) || ranked[0] || null;
 }

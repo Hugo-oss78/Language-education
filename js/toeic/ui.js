@@ -6,7 +6,7 @@ import {
   PARTS, LETTERS, flatten, screens, scoreTest, weakestPart, scriptFor,
 } from './engine.js';
 import { icon, flag } from '../icons.js';
-import { rankVoices, isNovelty, savedVoiceId } from '../voices.js';
+import { rankVoices, isNovelty, savedVoiceId, voiceId } from '../voices.js';
 
 const KEY = 'lingua.toeic.v1';
 const HUE = '#7fb6d9';
@@ -53,7 +53,7 @@ function englishVoices() {
   const good = ranked.filter((v) => !isNovelty(v));
   const pool = good.length ? good : ranked;
   const chosen = savedVoiceId('en');
-  return chosen ? [...pool.filter((v) => v.voiceURI === chosen), ...pool.filter((v) => v.voiceURI !== chosen)] : pool;
+  return chosen ? [...pool.filter((v) => voiceId(v) === chosen), ...pool.filter((v) => voiceId(v) !== chosen)] : pool;
 }
 
 function voicesLoaded() {
