@@ -7,7 +7,7 @@ import {
   PARTS, LETTERS, flatten, screens, scoreTest, weakestPart, scriptFor,
 } from './engine.js';
 import { icon, flag } from '../icons.js';
-import { rankVoices, isNovelty, savedVoiceId, voiceId } from '../voices.js';
+import { rankVoices, isNovelty, savedVoiceId, voiceId, voiceScore } from '../voices.js';
 import { dataKey } from '../profiles.js';
 
 const KEY = dataKey('lingua.toeic.v1'); // propre à chaque profil adulte
@@ -74,20 +74,20 @@ export function hasEnglishVoice() {
   return englishVoices().length > 0;
 }
 
-// Choisit une voix par rôle ; « shift » fait varier les accents d'un document à l'autre.
-function voiceFor(who, shift = 0) {
+// Voix stables : la meilleure voix anglaise de l'appareil (ou celle choisie dans les réglages) lit tout ;
+// une deuxième voix fait l'homme dans les dialogues, seulement si elle est d'aussi bonne qualité.
+// Plus de rotation d'accents ni de hauteur modifiée d'une question à l'autre : c'était irrégulier,
+// et les voix de secours (souvent « compactes ») sonnaient très robotiques.
+function quality(v) {
+  return voiceScore(v, v.lang); // même pays compté pour toutes : on ne compare que la qualité
+}
+function voiceFor(who) {
   const voices = englishVoices();
   if (!voices.length) return { voice: null, pitch: 1 };
-  // Une voix par pays si possible, pour entendre plusieurs accents.
-  const byLocale = [];
-  for (const v of voices) if (!byLocale.some((x) => x.lang === v.lang)) byLocale.push(v);
-  const pool = byLocale.length > 1 ? byLocale : voices;
-  const base = { N: 0, W: 1, M: 2 }[who] ?? 0;
-  const voice = pool[(base + shift) % pool.length];
-  const other = pool[(({ N: 0, W: 1, M: 2 }[who === 'M' ? 'W' : 'M']) + shift) % pool.length];
-  // Même voix pour l'homme et la femme : on les distingue par la hauteur.
-  const pitch = voice === other ? (who === 'M' ? 0.85 : who === 'W' ? 1.15 : 1) : 1;
-  return { voice, pitch };
+  const main = voices[0];
+  if (who !== 'M') return { voice: main, pitch: 1 };
+  const second = voices.slice(1).find((v) => quality(v) >= quality(main) - 10 && !/compact/i.test(v.voiceURI || ''));
+  return { voice: second || main, pitch: 1 };
 }
 
 // Lit des répliques à la suite. Renvoie une fonction d'arrêt.
@@ -117,7 +117,7 @@ function playScript(lines, shift, onLine, onend, onBlocked) {
     if (!synth) { guard = setTimeout(finish, 1500 + line.text.length * 60); return; }
     try {
       const u = new SpeechSynthesisUtterance(line.text);
-      const { voice, pitch } = voiceFor(line.who, shift);
+      const { voice, pitch } = voiceFor(line.who);
       u.lang = voice?.lang || 'en-US';
       if (voice) u.voice = voice;
       u.pitch = pitch;
