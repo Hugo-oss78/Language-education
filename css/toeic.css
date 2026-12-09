@@ -41,9 +41,10 @@
 .toeic-choices.letters { grid-template-columns: repeat(var(--n, 4), 1fr); }
 .toeic-choices.letters .choice { justify-content: center; padding: 14px 6px; }
 
-.toeic-photo { margin: 0 0 6px; border-radius: 18px; overflow: hidden; background: linear-gradient(180deg, #e9f1f4, #cfdde3); text-align: center; }
-.toeic-scene { display: block; padding: 22px 10px 10px; font-size: clamp(2.6rem, 14vw, 4.2rem); letter-spacing: 0.1em; line-height: 1.2; }
-.toeic-photo figcaption { padding: 6px 12px 10px; font-size: 0.78rem; color: #3d5560; }
+.toeic-photo { margin: 0 0 10px; }
+.toeic-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; background: #0c1418; }
+.toeic-credit { margin-top: 4px; font-size: 0.7rem; color: var(--muted); text-align: right; }
+.toeic-credit a { color: inherit; }
 
 .toeic-graphic { width: 100%; border-collapse: collapse; margin: 0 0 14px; font-size: 0.95rem; }
 .toeic-graphic caption { text-align: left; font-weight: 600; margin-bottom: 6px; color: var(--gold); }
@@ -89,3 +90,6 @@
 .toeic-aid { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; max-width: 420px; cursor: pointer; }
 .toeic-aid input { width: auto; margin-top: 4px; accent-color: var(--gold); transform: scale(1.25); }
 .toeic-prompt { margin: 8px 0 0; font-size: 1.05rem; color: var(--gold); }
+.toeic-credits summary { cursor: pointer; font-weight: 600; }
+.toeic-credits ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.82rem; color: var(--muted); }
+.toeic-credits a { color: inherit; }

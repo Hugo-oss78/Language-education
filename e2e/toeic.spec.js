@@ -98,3 +98,22 @@ test('TOEIC blanc n°2 : 50 nouvelles questions, résultat rattaché au bon test
   await expect(page.locator('a[href="#/toeic/exam/2"] .kicker')).toContainText('meilleur score');
   expect(errors).toEqual([]);
 });
+
+test('partie 1 : de vraies photos qui se chargent, avec crédit, sans légende qui donne la réponse', async ({ page }) => {
+  await fakeSpeech(page);
+  const errors = watchErrors(page);
+  await page.goto('#/toeic/train/1');
+  await page.locator('#begin').click();
+  for (let i = 0; i < 6; i++) {
+    const img = page.locator('.toeic-photo img');
+    await expect(img).toBeVisible();
+    await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth)).toBeGreaterThan(400);
+    await expect(page.locator('.toeic-credit')).toContainText('CC');
+    await expect(page.locator('.toeic-photo figcaption')).not.toContainText('Image simplifiée');
+    await page.locator('.toeic-choices .choice').first().click();
+    await page.locator('#next').click();
+  }
+  await page.goto('#/toeic');
+  await expect(page.locator('.toeic-credits li')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});

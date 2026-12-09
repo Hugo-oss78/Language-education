@@ -50,6 +50,8 @@ Deux tests blancs sont proposés (n°1 et n°2), chacun en version réduite : 50
 - **Entraînement par partie** : les questions des deux tests, avec correction immédiate, réécoute et transcription.
 - Les voix alternent plusieurs accents anglais quand l'appareil en a.
 
+La partie 1 utilise de vraies photos sous licence libre (CC0, CC BY, CC BY-SA) venant de Wikimedia Commons, réduites à 960 px, avec l’auteur, la licence et la page source affichés sous chaque photo et dans « Crédits des photos » (accueil du TOEIC).
+
 Ce ne sont pas les questions officielles : elles appartiennent à ETS et ne sont pas publiques. Le score n'a donc rien d'officiel.
 
 La conversion des bonnes réponses en score est une estimation de Lingua. ETS, lui, utilise une table propre à chaque version du test, qui n'est pas publiée.

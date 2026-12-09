@@ -1,6 +1,6 @@
 // Service worker : permet d'utiliser l'application hors ligne.
 // Pense à changer VERSION à chaque mise à jour des fichiers.
-const VERSION = 'lingua-v38';
+const VERSION = 'lingua-v40';
 const FILES = [
   './',
   'index.html',
@@ -52,6 +52,12 @@ const FILES = [
   'data/kids/words.js',
   'data/toeic/test1.js',
   'data/toeic/test2.js',
+  'img/toeic/t1-desk.jpg',
+  'img/toeic/t1-bicycles.jpg',
+  'img/toeic/t1-delivery.jpg',
+  'img/toeic/t2-cook.jpg',
+  'img/toeic/t2-meeting-room.jpg',
+  'img/toeic/t2-market.jpg',
   'data/kids/en.js',
   'data/kids/es.js',
   'data/kids/id.js',
