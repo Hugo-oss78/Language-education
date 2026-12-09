@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import test1 from '../data/toeic/test1.js';
 import test2 from '../data/toeic/test2.js';
 import {
@@ -37,7 +37,14 @@ for (const t of [test1, test2]) {
     for (const s of t.parts.find((p) => p.part === 6).sets) {
       s.questions.forEach((_, i) => assert.ok(s.text.includes(`{${i + 1}}`), `${s.id} : blanc ${i + 1}`));
     }
-    for (const q of QS.filter((x) => x.part === 1)) assert.ok(q.item.scene.length && q.item.sceneAlt, q.id);
+    for (const q of QS.filter((x) => x.part === 1)) {
+      const ph = q.item.photo;
+      assert.ok(ph && q.item.sceneAlt, `${q.id} : photo et description`);
+      assert.ok(existsSync(new URL(`../${ph.src}`, import.meta.url)), `${q.id} : fichier ${ph.src}`);
+      assert.match(ph.license, /^(CC0|CC BY(-SA)? \d\.\d|Public domain)$/, `${q.id} : licence`);
+      assert.match(ph.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/, `${q.id} : page source`);
+      assert.ok(ph.credit, `${q.id} : crédit`);
+    }
   });
 
   test(`${t.title} : les bonnes réponses sont bien réparties entre A, B, C et D`, () => {

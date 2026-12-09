@@ -217,6 +217,10 @@ function viewHome() {
       }).join('')}
     </section>
 
+    <details class="glass toeic-note toeic-credits">
+      <summary>Crédits des photos (partie 1)</summary>
+      <ul>${TESTS.flatMap(({ test, questions }) => questions.filter((q) => q.part === 1).map((q) => `<li>${esc(test.title)} · ${creditHtml(q.item.photo)}</li>`)).join('')}</ul>
+    </details>
     <section class="glass toeic-note">
       <p><strong>Est-ce le vrai TOEIC ?</strong> Non. Le TOEIC appartient à ETS et ses questions ne sont pas publiques.
         Ce test reprend fidèlement son <b>format</b> (7 parties, types de questions, pièges classiques), avec des questions écrites pour Lingua,
@@ -240,10 +244,24 @@ function viewHome() {
 
 // ---------- Rendu d'une question ----------
 
+// Partie 1 : une vraie photo, comme à l'examen, sans légende qui donnerait la réponse
+// (la description reste lisible par les lecteurs d'écran). Crédit et licence en petit.
+const LICENSES = {
+  CC0: 'https://creativecommons.org/publicdomain/zero/1.0/deed.fr',
+  'CC BY 2.0': 'https://creativecommons.org/licenses/by/2.0/deed.fr',
+  'CC BY 3.0': 'https://creativecommons.org/licenses/by/3.0/deed.fr',
+  'CC BY-SA 2.0': 'https://creativecommons.org/licenses/by-sa/2.0/deed.fr',
+  'CC BY-SA 4.0': 'https://creativecommons.org/licenses/by-sa/4.0/deed.fr',
+};
+function creditHtml(p) {
+  const lic = LICENSES[p.license] ? `<a href="${LICENSES[p.license]}" target="_blank" rel="noopener">${esc(p.license)}</a>` : esc(p.license);
+  return `<a href="${p.page}" target="_blank" rel="noopener">${esc(p.credit)}</a> · ${lic} · Wikimedia Commons, image réduite`;
+}
 function sceneHtml(item) {
-  return `<figure class="toeic-photo" role="img" aria-label="${esc(item.sceneAlt)}">
-    <span class="toeic-scene">${item.scene.join(' ')}</span>
-    <figcaption>Image simplifiée : ${esc(item.sceneAlt)}</figcaption>
+  const p = item.photo;
+  return `<figure class="toeic-photo">
+    <img src="${p.src}" alt="${esc(item.sceneAlt)}" width="960" height="640" decoding="async">
+    <figcaption class="toeic-credit">Photo : ${creditHtml(p)}</figcaption>
   </figure>`;
 }
 
