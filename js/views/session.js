@@ -243,7 +243,8 @@ async function viewSession(code, deckId = 'all', { quiz = false, mode, learn = f
   function mineHtml(given, target, ok) {
     if (given === undefined || !String(given).trim()) return '';
     const ops = ok && target ? diffChars(given, target) : null;
-    if (ok && ops.every((o) => o.type === 'same')) return '';
+    // Bonne réponse sans texte de référence (phrase remise dans l'ordre…) ou identique : rien à montrer.
+    if (ok && (!ops || ops.every((o) => o.type === 'same'))) return '';
     const body = ops
       ? ops.map((o) => (o.type === 'same' ? esc(o.text) : o.type === 'del' ? `<del>${esc(o.text)}</del>` : `<ins>${esc(o.text)}</ins>`)).join('')
       : `<span class="wrong">${esc(given)}</span>`;

@@ -316,3 +316,35 @@ test('sauvegarde complète : rappel sur l’accueil, fichier unique, restauratio
   await otherCtx.close();
   expect(errors).toEqual([]);
 });
+
+test('remettre dans l’ordre : une phrase juste se valide (bug « Vérifier » sans effet)', async ({ page }) => {
+  const errors = watchErrors(page);
+  let checked = 0;
+  for (let round = 0; round < 15 && !checked; round++) {
+    await page.goto(`?r=${round}#/quiz/en/all`);
+    for (let n = 0; n < 12 && !checked; n++) {
+      if (await page.locator('.order-bank').count()) {
+        // Bonne réponse : on lit la phrase attendue dans les données, puis on touche les étiquettes dans l'ordre.
+        const fr = (await page.locator('.prompt-fr').textContent()).trim();
+        const answer = await page.evaluate(async (f) => {
+          const en = (await import('/data/en.js')).default;
+          for (const d of en.decks) for (const c of d.cards) if (c.fr === f && d.type === 'sentences') return c.term.split(' / ')[0];
+          return null;
+        }, fr);
+        const exact = (w) => new RegExp(`^\\s*${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+        for (const w of answer.trim().split(/\s+/)) await page.locator('.order-bank .tile:not([disabled])').filter({ hasText: exact(w) }).first().click();
+        await page.locator('#check').click();
+        await expect(page.locator('.verdict.ok')).toBeVisible();
+        await expect(page.locator('#continue')).toBeVisible();
+        checked++;
+        break;
+      }
+      const c = page.locator('.choice:not([disabled])').first();
+      if (await c.count()) await c.click();
+      else if (await page.locator('form input:not([disabled])').count()) { await page.locator('form input').first().fill('x'); await page.locator('form input').first().press('Enter'); }
+      if (await page.locator('#continue').count()) await page.locator('#continue').click();
+    }
+  }
+  expect(checked).toBe(1);
+  expect(errors).toEqual([]);
+});
