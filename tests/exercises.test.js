@@ -123,3 +123,15 @@ test('gradeSentence : tolère fautes de frappe et ponctuation, pas les mots manq
   assert.equal(gradeSentence('the way you mum', ref), 'wrong');
   assert.equal(gradeSentence('', ref), 'wrong');
 });
+
+test('écriture : dès la 2e rencontre, la majorité des exercices demandent d’écrire', () => {
+  const word = { term: 'by the way', fr: 'au fait', example: 'By the way, did you call your mum?', exampleFr: 'Au fait, tu as appelé ta mère ?' };
+  const WRITE = new Set([KINDS.TYPE, KINDS.CLOZE_TYPE, KINDS.TRANSLATE, KINDS.REBUILD, KINDS.DICTATION]);
+  for (const reps of [1, 2, 3, 5]) {
+    const draws = Array.from({ length: 60 }, (_, i) => pickExercise({ reps }, word, { rand: () => (i + 0.5) / 60, canListen: true }));
+    const share = draws.filter((k) => WRITE.has(k)).length / draws.length;
+    assert.ok(share >= 0.6, `reps ${reps} : ${Math.round(share * 100)} % d’écriture`);
+  }
+  // Juste après la découverte : on reconnaît d'abord (QCM), on écrit ensuite.
+  assert.ok(!WRITE.has(pickExercise({ reps: 0 }, word, { rand: () => 0.1 })));
+});

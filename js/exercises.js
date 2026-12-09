@@ -175,22 +175,24 @@ export function pickExercise(state, card, { rand = Math.random, canListen = fals
     if (reps === 0) return pick([KINDS.MCQ_MEANING, KINDS.ORDER]);
     if (reps === 1) return pick([KINDS.ORDER, canListen ? KINDS.LISTEN : KINDS.ORDER]);
     const later = [KINDS.ORDER, typable ? KINDS.TYPE : KINDS.ORDER, canListen ? KINDS.SPEAK : KINDS.ORDER, canListen ? KINDS.LISTEN : KINDS.MCQ_TERM];
-    return pick(reps >= 3 ? [...later, ...production] : later);
+    return pick(reps >= 2 ? [...later, ...production] : later);
   }
   const hasCloze = !!clozeOf(card);
   const long = card.term.length > 32; // longues phrases : l'écriture exacte devient frustrante
 
+  // Reconnaître une seule fois (juste après la découverte ou un oubli), puis écrire le plus souvent possible :
+  // retrouver le mot de mémoire et l'écrire ancre bien mieux que le choisir dans une liste.
   let pool;
   if (reps === 0) pool = [KINDS.MCQ_MEANING, KINDS.MCQ_TERM];
-  else if (reps === 1) pool = [KINDS.MCQ_TERM, hasCloze ? KINDS.CLOZE_MCQ : KINDS.MCQ_MEANING, canListen ? KINDS.LISTEN : KINDS.MCQ_MEANING];
-  else if (reps === 2) pool = [hasCloze ? KINDS.CLOZE_TYPE : KINDS.TYPE, KINDS.TYPE, hasCloze ? KINDS.CLOZE_MCQ : KINDS.MCQ_TERM];
-  else pool = [KINDS.TYPE, hasCloze ? KINDS.CLOZE_TYPE : KINDS.TYPE, canListen ? KINDS.LISTEN : KINDS.MCQ_TERM, canListen ? KINDS.SPEAK : KINDS.FLASH];
+  else if (reps === 1) pool = [KINDS.TYPE, hasCloze ? KINDS.CLOZE_TYPE : KINDS.TYPE, hasCloze ? KINDS.CLOZE_MCQ : KINDS.MCQ_TERM];
+  else if (reps === 2) pool = [KINDS.TYPE, hasCloze ? KINDS.CLOZE_TYPE : KINDS.TYPE, canListen ? KINDS.LISTEN : KINDS.TYPE];
+  else pool = [KINDS.TYPE, hasCloze ? KINDS.CLOZE_TYPE : KINDS.TYPE, canListen ? KINDS.SPEAK : KINDS.TYPE];
 
   if (long) pool = pool.map((k) => (k === KINDS.TYPE || k === KINDS.CLOZE_TYPE ? KINDS.CLOZE_MCQ : k));
   if (!hasCloze) pool = pool.map((k) => (k === KINDS.CLOZE_MCQ || k === KINDS.CLOZE_TYPE ? KINDS.MCQ_TERM : k));
-  // Mot bien connu : on le réemploie dans une phrase entière (reconstruire, puis traduire ou écrire sous la dictée).
-  if (reps === 3 && production.includes(KINDS.REBUILD)) pool.push(KINDS.REBUILD);
-  if (reps >= 4) pool.push(...production);
+  // Mot déjà réussi deux fois : on le réemploie aussi dans une phrase entière (reconstruire, traduire, dictée).
+  if (reps === 2 && production.includes(KINDS.REBUILD)) pool.push(KINDS.REBUILD);
+  if (reps >= 3) pool.push(...production);
   return pick(pool);
 }
 
